@@ -188,7 +188,7 @@ export default function Dashboard() {
             onClick={() => setRescheduleOpen(true)}
             className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border-b-[3px] border-slate-300 active:border-b-0 active:translate-y-[2px] text-[#0F294A] text-[12.5px] font-bold transition-all whitespace-nowrap shadow-sm"
           >
-            Atur Jadwal / Reschedule
+            Ajukan Reschedule
           </button>
         </div>
       </section>

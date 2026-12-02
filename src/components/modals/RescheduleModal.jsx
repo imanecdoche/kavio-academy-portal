@@ -420,7 +420,7 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
     <SlideOverPanel
       isOpen={isOpen}
       onClose={onClose}
-      title="Atur Jadwal / Reschedule"
+      title="Ajukan Reschedule"
       subtitle={`${targetSession.title} • ${targetSession.shortTime}`}
       footer={stickyFooter}
     >

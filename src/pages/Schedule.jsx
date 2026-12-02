@@ -258,7 +258,7 @@ export default function Schedule() {
                   onClick={() => setRescheduleTarget(activeSession)}
                   className="w-full py-3 rounded-xl bg-white hover:bg-slate-50 border-b-[3px] border-slate-300 active:border-b-0 active:translate-y-[2px] text-[#0F294A] text-[13px] font-bold transition-all whitespace-nowrap"
                 >
-                  Atur Jadwal / Reschedule
+                  Ajukan Reschedule
                 </button>
               </div>
             )}

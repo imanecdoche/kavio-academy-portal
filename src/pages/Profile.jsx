@@ -247,7 +247,7 @@ export default function Profile() {
             </p>
             <p>
               Jika membutuhkan penjadwalan ulang mendadak, gunakan tombol{' '}
-              <strong>Atur Jadwal / Reschedule</strong> maksimal H-1 sebelum sesi.
+              <strong>Ajukan Reschedule</strong> maksimal H-1 sebelum sesi.
             </p>
           </div>
         )}
