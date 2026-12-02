@@ -14,12 +14,14 @@ import {
   initialModules,
   initialTasks,
   initialSchedules,
+  initialPayments,
 } from '../data/mockData';
 import {
   aleshaUser,
   aleshaModules,
   aleshaTasks,
   aleshaSchedules,
+  aleshaPayments,
 } from '../data/aleshaData';
 
 export function isAleshaAccount(identifier = '') {
@@ -36,6 +38,7 @@ export async function seedUserPortalIfEmpty(uid, selectedRole, identifier = '') 
   const baseModules = useAlesha ? aleshaModules : initialModules;
   const baseTasks = useAlesha ? aleshaTasks : initialTasks;
   const baseSchedules = useAlesha ? aleshaSchedules : initialSchedules;
+  const basePayments = useAlesha ? aleshaPayments : initialPayments;
 
   if (!snap.exists()) {
     const batch = writeBatch(db);
@@ -68,6 +71,13 @@ export async function seedUserPortalIfEmpty(uid, selectedRole, identifier = '') 
       });
     }
 
+    for (const pay of basePayments) {
+      batch.set(doc(db, 'users', uid, 'payments', pay.id), {
+        ...pay,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
     await batch.commit();
   } else {
     await updateDoc(userRef, {
@@ -81,11 +91,12 @@ export async function seedUserPortalIfEmpty(uid, selectedRole, identifier = '') 
 }
 
 export async function backfillMissingAleshaRoadmap(uid) {
-  const [userSnap, modSnap, taskSnap, schSnap] = await Promise.all([
+  const [userSnap, modSnap, taskSnap, schSnap, paySnap] = await Promise.all([
     getDoc(doc(db, 'users', uid)),
     getDocs(collection(db, 'users', uid, 'modules')),
     getDocs(collection(db, 'users', uid, 'tasks')),
     getDocs(collection(db, 'users', uid, 'schedules')),
+    getDocs(collection(db, 'users', uid, 'payments')),
   ]);
 
   const batch = writeBatch(db);
@@ -113,17 +124,33 @@ export async function backfillMissingAleshaRoadmap(uid) {
   }
 
   const userData = userSnap.data();
-  if (userData && (userData.stats?.tasksTotal > 0 || userData.stats?.tasksCompleted > 0)) {
-    batch.update(doc(db, 'users', uid), {
-      stats: {
+  if (userData && (userData.stats?.tasksTotal > 0 || userData.stats?.tasksCompleted > 0 || !userData.activePackage)) {
+    const userUpdates = {
+      updatedAt: serverTimestamp(),
+    };
+    if (userData.stats?.tasksTotal > 0 || userData.stats?.tasksCompleted > 0) {
+      userUpdates.stats = {
         ...userData.stats,
         tasksCompleted: 0,
         tasksTotal: 0,
         averageScore: 0,
-      },
-      updatedAt: serverTimestamp(),
-    });
+      };
+    }
+    if (!userData.activePackage) {
+      userUpdates.activePackage = aleshaUser.activePackage;
+    }
+    batch.update(doc(db, 'users', uid), userUpdates);
     hasWrites = true;
+  }
+
+  if (paySnap.empty) {
+    for (const pay of aleshaPayments) {
+      batch.set(doc(db, 'users', uid, 'payments', pay.id), {
+        ...pay,
+        updatedAt: serverTimestamp(),
+      });
+      hasWrites = true;
+    }
   }
 
   const schMap = new Map(schSnap.docs.map((d) => [d.id, d.data()]));
@@ -145,7 +172,7 @@ export async function backfillMissingAleshaRoadmap(uid) {
   }
 }
 
-export function subscribePortalData(uid, { onUser, onModules, onTasks, onSchedules, onError }) {
+export function subscribePortalData(uid, { onUser, onModules, onTasks, onSchedules, onPayments, onError }) {
   const unsubUser = onSnapshot(
     doc(db, 'users', uid),
     (snap) => {
@@ -193,11 +220,27 @@ export function subscribePortalData(uid, { onUser, onModules, onTasks, onSchedul
     onError
   );
 
+  const unsubPayments = onPayments
+    ? onSnapshot(
+        collection(db, 'users', uid, 'payments'),
+        (snap) => {
+          if (!snap.empty) {
+            const list = snap.docs
+              .map((d) => d.data())
+              .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            onPayments(list);
+          }
+        },
+        onError
+      )
+    : () => {};
+
   return () => {
     unsubUser();
     unsubModules();
     unsubTasks();
     unsubSchedules();
+    unsubPayments();
   };
 }
 
@@ -251,5 +294,18 @@ export async function syncCompleteModule(uid, moduleId, shouldUnlockMod4) {
       updatedAt: serverTimestamp(),
     });
   }
+  await batch.commit();
+}
+
+export async function syncPackageAndPayment(uid, { nextActivePackage, newPayment }) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'users', uid), {
+    activePackage: nextActivePackage,
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(doc(db, 'users', uid, 'payments', newPayment.id), {
+    ...newPayment,
+    updatedAt: serverTimestamp(),
+  });
   await batch.commit();
 }

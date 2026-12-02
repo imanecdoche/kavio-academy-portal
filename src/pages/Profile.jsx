@@ -8,6 +8,7 @@ import {
   Users,
   History,
   Award,
+  Layers,
   HelpCircle,
   LogOut,
   ChevronRight,
@@ -15,6 +16,7 @@ import {
 import TopHeader from '../components/layout/TopHeader';
 import BottomSheet from '../components/ui/BottomSheet';
 import RaportModal from '../components/modals/RaportModal';
+import PackagePaymentModal from '../components/modals/PackagePaymentModal';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { useApp } from '../context/AppContext';
 
@@ -23,6 +25,7 @@ export default function Profile() {
   const navigate = useNavigate();
 
   const [raportOpen, setRaportOpen] = useState(false);
+  const [packageOpen, setPackageOpen] = useState(false);
   const [infoSheet, setInfoSheet] = useState(null); // 'account' | 'guardian' | 'history' | 'help' | null
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
@@ -129,6 +132,11 @@ export default function Profile() {
             </h3>
             <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-100 overflow-hidden shadow-xs">
               <MenuRow
+                icon={Layers}
+                label={isWali ? 'Paket Belajar, Perpanjang & Bayar' : 'Paket Belajar & Riwayat Pembayaran'}
+                onClick={() => setPackageOpen(true)}
+              />
+              <MenuRow
                 icon={History}
                 label="Riwayat Kelas & Sesi Privat"
                 onClick={() => setInfoSheet('history')}
@@ -187,6 +195,9 @@ export default function Profile() {
 
       {/* Raport Modal */}
       <RaportModal isOpen={raportOpen} onClose={() => setRaportOpen(false)} />
+
+      {/* Package & Payment Modal */}
+      <PackagePaymentModal isOpen={packageOpen} onClose={() => setPackageOpen(false)} />
 
       {/* Info Sheets */}
       <BottomSheet

@@ -23,6 +23,10 @@ rules_version = '2';
 //   - phone: string (optional, 1..30 chars) - Student phone
 //   - guardianPhone: string (optional, 1..30 chars) - Guardian phone
 //   - joinDate: string (optional, 1..60 chars) - Enrollment date label
+//   - activePackage: map (optional) - Active learning package & billing state
+//     (required keys: tierCode, durationCode, durationMonths, sessionsPerMonth,
+//      minutesPerSession, pricePerMonth, totalSessions, completedSessions,
+//      status, billingStatus; optional keys: startDate, endDate, pendingRequest)
 //   - createdAt: timestamp (optional, immutable once set) - Creation timestamp
 //   - updatedAt: timestamp (optional) - Last update timestamp
 //
@@ -73,6 +77,27 @@ rules_version = '2';
 //   - status: string (required, 'terjadwal' | 'menunggu_konfirmasi' | 'selesai')
 //   - isToday: bool (optional)
 //   - rescheduleInfo: map | null (optional, keys: newDate, newSlot, reason)
+//   - updatedAt: timestamp (optional)
+//
+// Subcollection: users/{userId}/payments
+// Document ID: {paymentId}
+// Fields:
+//   - id: string (optional, 1..64 chars, immutable once set)
+//   - invoiceNo: string (required, 1..64 chars)
+//   - actionType: string (required, 'pendaftaran' | 'perpanjang' | 'ganti_paket' | 'pelunasan')
+//   - packageTier: string (required, 'SEED' | 'GROW' | 'BOOST' | 'MASTER')
+//   - durationCode: string (required, 'RENEWAL_1M' | 'FOUNDATION' | 'LITERACY' | 'FULL_FLUENCY')
+//   - durationMonths: number (required, 1..24)
+//   - paymentScheme: string (required, 'lunas' | 'dp_30' | 'pelunasan')
+//   - totalPackageAmount: number (required, 0..200000000)
+//   - amount: number (required, 0..200000000)
+//   - remainingBalance: number (required, 0..200000000)
+//   - method: string (required, 1..80 chars)
+//   - status: string (required, 'lunas' | 'dp_terbayar' | 'menunggu_verifikasi')
+//   - paidAtLabel: string (required, 1..60 chars)
+//   - dueDateLabel: string | null (optional, 0..60 chars)
+//   - note: string | null (optional, 0..500 chars)
+//   - createdAtMs: number (optional, >= 0)
 //   - updatedAt: timestamp (optional)
 //
 // ===============================================================
@@ -136,11 +161,15 @@ service cloud.firestore {
       return !(field in data) || data[field] is timestamp;
     }
 
+    function isValidBoundedNumber(data, field, minVal, maxVal) {
+      return data[field] is number &&
+        data[field] >= minVal &&
+        data[field] <= maxVal;
+    }
+
     function isValidOptionalBoundedNumber(data, field, minVal, maxVal) {
       return !(field in data) ||
-        (data[field] is number &&
-         data[field] >= minVal &&
-         data[field] <= maxVal);
+        isValidBoundedNumber(data, field, minVal, maxVal);
     }
 
     function isImmutableIfPresent(field) {
@@ -167,11 +196,69 @@ service cloud.firestore {
         isValidOptionalBoundedNumber(stats, 'averageScore', 0, 100);
     }
 
+    function isValidPendingRequest(req) {
+      return req is map &&
+        hasOnlyAllowedFields(req, [
+          'actionType', 'tierCode', 'durationCode', 'amountDue',
+          'totalPackageAmount', 'scheme', 'method', 'invoiceNo', 'requestedAtLabel'
+        ]) &&
+        (!('actionType' in req) ||
+          (req.actionType is string &&
+           req.actionType in ['pendaftaran', 'perpanjang', 'ganti_paket', 'pelunasan'])) &&
+        (!('tierCode' in req) ||
+          (req.tierCode is string &&
+           req.tierCode in ['SEED', 'GROW', 'BOOST', 'MASTER'])) &&
+        (!('durationCode' in req) ||
+          (req.durationCode is string &&
+           req.durationCode in ['RENEWAL_1M', 'FOUNDATION', 'LITERACY', 'FULL_FLUENCY'])) &&
+        isValidOptionalBoundedNumber(req, 'amountDue', 0, 200000000) &&
+        isValidOptionalBoundedNumber(req, 'totalPackageAmount', 0, 200000000) &&
+        (!('scheme' in req) ||
+          (req.scheme is string &&
+           req.scheme in ['lunas', 'dp_30', 'pelunasan'])) &&
+        isValidOptionalString(req, 'method', 1, 80) &&
+        isValidOptionalString(req, 'invoiceNo', 1, 64) &&
+        isValidOptionalString(req, 'requestedAtLabel', 1, 60);
+    }
+
+    function isValidActivePackage(pkg) {
+      return pkg is map &&
+        hasOnlyAllowedFields(pkg, [
+          'tierCode', 'durationCode', 'durationMonths', 'sessionsPerMonth',
+          'minutesPerSession', 'pricePerMonth', 'totalSessions', 'completedSessions',
+          'startDate', 'endDate', 'status', 'billingStatus', 'pendingRequest'
+        ]) &&
+        hasRequiredFields(pkg, [
+          'tierCode', 'durationCode', 'durationMonths', 'sessionsPerMonth',
+          'minutesPerSession', 'pricePerMonth', 'totalSessions', 'completedSessions',
+          'status', 'billingStatus'
+        ]) &&
+        pkg.tierCode is string &&
+        pkg.tierCode in ['SEED', 'GROW', 'BOOST', 'MASTER'] &&
+        pkg.durationCode is string &&
+        pkg.durationCode in ['RENEWAL_1M', 'FOUNDATION', 'LITERACY', 'FULL_FLUENCY'] &&
+        isValidBoundedNumber(pkg, 'durationMonths', 1, 24) &&
+        isValidBoundedNumber(pkg, 'sessionsPerMonth', 1, 30) &&
+        isValidBoundedNumber(pkg, 'minutesPerSession', 30, 180) &&
+        isValidBoundedNumber(pkg, 'pricePerMonth', 0, 10000000) &&
+        isValidBoundedNumber(pkg, 'totalSessions', 1, 500) &&
+        isValidBoundedNumber(pkg, 'completedSessions', 0, 500) &&
+        isValidOptionalString(pkg, 'startDate', 1, 60) &&
+        isValidOptionalString(pkg, 'endDate', 1, 60) &&
+        pkg.status is string &&
+        pkg.status in ['aktif', 'menunggu_konfirmasi', 'selesai'] &&
+        pkg.billingStatus is string &&
+        pkg.billingStatus in ['lunas', 'dp_terbayar', 'menunggu_verifikasi', 'belum_bayar'] &&
+        (!('pendingRequest' in pkg) || pkg.pendingRequest == null ||
+          isValidPendingRequest(pkg.pendingRequest));
+    }
+
     function isValidUser(data) {
       return hasOnlyAllowedFields(data, [
           'id', 'name', 'role', 'level', 'levelTitle', 'guardianName',
           'teacherName', 'location', 'streakDays', 'stats', 'adminWhatsApp',
-          'email', 'phone', 'guardianPhone', 'joinDate', 'createdAt', 'updatedAt'
+          'email', 'phone', 'guardianPhone', 'joinDate', 'activePackage',
+          'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['name', 'role']) &&
         isValidOptionalString(data, 'id', 1, 64) &&
@@ -189,6 +276,7 @@ service cloud.firestore {
         isValidOptionalString(data, 'phone', 1, 30) &&
         isValidOptionalString(data, 'guardianPhone', 1, 30) &&
         isValidOptionalString(data, 'joinDate', 1, 60) &&
+        (!('activePackage' in data) || isValidActivePackage(data.activePackage)) &&
         isValidOptionalTimestamp(data, 'createdAt') &&
         isValidOptionalTimestamp(data, 'updatedAt');
     }
@@ -266,6 +354,43 @@ service cloud.firestore {
         isValidOptionalTimestamp(data, 'updatedAt');
     }
 
+    function isValidPayment(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'invoiceNo', 'actionType', 'packageTier', 'durationCode',
+          'durationMonths', 'paymentScheme', 'totalPackageAmount', 'amount',
+          'remainingBalance', 'method', 'status', 'paidAtLabel',
+          'dueDateLabel', 'note', 'createdAtMs', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'invoiceNo', 'actionType', 'packageTier', 'durationCode',
+          'durationMonths', 'paymentScheme', 'totalPackageAmount', 'amount',
+          'remainingBalance', 'method', 'status', 'paidAtLabel'
+        ]) &&
+        isValidOptionalString(data, 'id', 1, 64) &&
+        validStringLength(data, 'invoiceNo', 1, 64) &&
+        data.actionType is string &&
+        data.actionType in ['pendaftaran', 'perpanjang', 'ganti_paket', 'pelunasan'] &&
+        data.packageTier is string &&
+        data.packageTier in ['SEED', 'GROW', 'BOOST', 'MASTER'] &&
+        data.durationCode is string &&
+        data.durationCode in ['RENEWAL_1M', 'FOUNDATION', 'LITERACY', 'FULL_FLUENCY'] &&
+        isValidBoundedNumber(data, 'durationMonths', 1, 24) &&
+        data.paymentScheme is string &&
+        data.paymentScheme in ['lunas', 'dp_30', 'pelunasan'] &&
+        isValidBoundedNumber(data, 'totalPackageAmount', 0, 200000000) &&
+        isValidBoundedNumber(data, 'amount', 0, 200000000) &&
+        isValidBoundedNumber(data, 'remainingBalance', 0, 200000000) &&
+        validStringLength(data, 'method', 1, 80) &&
+        data.status is string &&
+        data.status in ['lunas', 'dp_terbayar', 'menunggu_verifikasi'] &&
+        validStringLength(data, 'paidAtLabel', 1, 60) &&
+        isValidNullableString(data, 'dueDateLabel', 0, 60) &&
+        isValidNullableString(data, 'note', 0, 500) &&
+        (!('createdAtMs' in data) ||
+          (data.createdAtMs is number && data.createdAtMs >= 0)) &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -304,6 +429,16 @@ service cloud.firestore {
         allow update: if isOwner(userId) &&
           isValidSchedule(request.resource.data) &&
           isImmutableIfPresent('id');
+      }
+
+      // Payment history & invoices for that user (audit records cannot be deleted)
+      match /payments/{paymentId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidPayment(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidPayment(request.resource.data) &&
+          isImmutableIfPresent('id');
+        allow delete: if false;
       }
     }
 

@@ -21,6 +21,21 @@ export const mockUser = {
   phone: '0812-8890-4412',
   guardianPhone: '0813-9901-2234',
   joinDate: '12 Agustus 2026',
+  activePackage: {
+    tierCode: 'GROW',
+    durationCode: 'LITERACY',
+    durationMonths: 6,
+    sessionsPerMonth: 4,
+    minutesPerSession: 60,
+    pricePerMonth: 200000,
+    totalSessions: 24,
+    completedSessions: 14,
+    startDate: '12 Agu 2026',
+    endDate: '12 Feb 2027',
+    status: 'aktif',
+    billingStatus: 'lunas',
+    pendingRequest: null,
+  },
 };
 
 export const initialModules = [
@@ -208,5 +223,26 @@ export const teacherNotes = [
     title: 'Ketelitian Pola Kalimat Tanya',
     content:
       'Keaktifan bertanya di sesi tatap muka sangat bagus. Nilai tugas 12 mencapai 90/100.',
+  },
+];
+
+export const initialPayments = [
+  {
+    id: 'pay-1',
+    invoiceNo: 'INV/KEEN/120826/042',
+    actionType: 'pendaftaran',
+    packageTier: 'GROW',
+    durationCode: 'LITERACY',
+    durationMonths: 6,
+    paymentScheme: 'lunas',
+    totalPackageAmount: 1200000,
+    amount: 1200000,
+    remainingBalance: 0,
+    method: 'Transfer Bank BCA',
+    status: 'lunas',
+    paidAtLabel: '12 Agu 2026',
+    dueDateLabel: '19 Agu 2026',
+    note: 'Pembayaran Paket GROW • Literacy 6 Bulan (24 Sesi)',
+    createdAtMs: 1786492800000,
   },
 ];

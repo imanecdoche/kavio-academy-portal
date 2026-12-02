@@ -4,9 +4,11 @@ import { motion } from 'framer-motion';
 import {
   CalendarClock,
   ShieldCheck,
+  Layers,
 } from 'lucide-react';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
 import { useApp } from '../context/AppContext';
+import { PACKAGE_TIERS, DURATION_PACKAGES, formatIDR } from '../data/packageCatalog';
 import ProgressBar from '../components/ui/ProgressBar';
 import GuardianStatusPill from '../components/ui/GuardianStatusPill';
 import AnimatedFlameIcon from '../components/ui/AnimatedFlameIcon';
@@ -20,6 +22,7 @@ import {
 } from '../components/ui/QuickMenuIcons';
 import RescheduleModal from '../components/modals/RescheduleModal';
 import RaportModal from '../components/modals/RaportModal';
+import PackagePaymentModal from '../components/modals/PackagePaymentModal';
 
 const quickMenus = [
   {
@@ -60,6 +63,31 @@ export default function Dashboard() {
 
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [raportOpen, setRaportOpen] = useState(false);
+  const [packageModalState, setPackageModalState] = useState({
+    open: false,
+    tab: 'ringkasan',
+    actionType: 'perpanjang',
+  });
+
+  const openPackageModal = (tab = 'ringkasan', actionType = 'perpanjang') => {
+    setPackageModalState({ open: true, tab, actionType });
+  };
+
+  const activePkg = user.activePackage || {
+    tierCode: 'GROW',
+    durationCode: 'FOUNDATION',
+    durationMonths: 3,
+    sessionsPerMonth: 4,
+    minutesPerSession: 60,
+    pricePerMonth: 200000,
+    totalSessions: 12,
+    completedSessions: 3,
+    startDate: '14 Nov 2026',
+    endDate: '06 Feb 2027',
+    billingStatus: 'lunas',
+  };
+  const activeTier = PACKAGE_TIERS[activePkg.tierCode] || PACKAGE_TIERS.GROW;
+  const activeDuration = DURATION_PACKAGES[activePkg.durationCode] || DURATION_PACKAGES.FOUNDATION;
 
   const now = new Date();
   const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
@@ -248,6 +276,76 @@ export default function Dashboard() {
         </section>
       )}
 
+      {/* Paket Belajar Aktif */}
+      <section className="rounded-3xl bg-white p-4 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.08)] space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#0F294A] flex items-center justify-center shrink-0">
+              <Layers size={19} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                Paket Belajar Aktif
+              </p>
+              <h3 className="text-[15px] font-extrabold text-[#0F172A] truncate">
+                Paket {activeTier.name} • {activeDuration.shortName}
+              </h3>
+            </div>
+          </div>
+          <span
+            className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+              activePkg.billingStatus === 'lunas'
+                ? 'bg-[#ECFDF5] text-[#047857]'
+                : activePkg.billingStatus === 'dp_terbayar'
+                ? 'bg-amber-50 text-amber-800'
+                : 'bg-blue-50 text-[#1D4ED8]'
+            }`}
+          >
+            {activePkg.billingStatus === 'lunas'
+              ? 'Lunas'
+              : activePkg.billingStatus === 'dp_terbayar'
+              ? 'DP Terbayar'
+              : 'Menunggu Verifikasi'}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between text-[12px] text-[#475569] bg-slate-50 rounded-xl px-3 py-2">
+          <span>
+            {activePkg.sessionsPerMonth} Sesi/Bln ({activePkg.minutesPerSession} mnt) • {activePkg.startDate} – {activePkg.endDate}
+          </span>
+          <span className="font-bold text-[#0F294A] whitespace-nowrap ml-2">
+            {formatIDR(activePkg.pricePerMonth)}/bln
+          </span>
+        </div>
+
+        {isWali ? (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => openPackageModal('kelola', 'perpanjang')}
+              className="py-2.5 px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12.5px] font-bold shadow-[0_4px_0_0_#1E40AF] active:translate-y-[2px] active:shadow-[0_2px_0_0_#1E40AF] transition-all whitespace-nowrap cursor-pointer"
+            >
+              Perpanjang / Ganti
+            </button>
+            <button
+              type="button"
+              onClick={() => openPackageModal('ringkasan')}
+              className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] text-[12.5px] font-bold transition whitespace-nowrap cursor-pointer"
+            >
+              Riwayat Bayar
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => openPackageModal('ringkasan')}
+            className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F294A] text-[12.5px] font-bold transition whitespace-nowrap cursor-pointer"
+          >
+            Lihat Detail Paket & Riwayat Pembayaran
+          </button>
+        )}
+      </section>
+
       {/* Banner Pantauan Wali Murid */}
       <section className="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-xs space-y-2.5">
         <div className="flex items-center justify-between">
@@ -288,6 +386,12 @@ export default function Dashboard() {
         session={todaySession}
       />
       <RaportModal isOpen={raportOpen} onClose={() => setRaportOpen(false)} />
+      <PackagePaymentModal
+        isOpen={packageModalState.open}
+        onClose={() => setPackageModalState((prev) => ({ ...prev, open: false }))}
+        initialTab={packageModalState.tab}
+        initialActionType={packageModalState.actionType}
+      />
     </motion.div>
   );
 }

@@ -21,6 +21,21 @@ export const aleshaUser = {
   phone: '085220441224',
   guardianPhone: '081292705685',
   joinDate: '7 November 2026',
+  activePackage: {
+    tierCode: 'GROW',
+    durationCode: 'FOUNDATION',
+    durationMonths: 3,
+    sessionsPerMonth: 4,
+    minutesPerSession: 60,
+    pricePerMonth: 200000,
+    totalSessions: 12,
+    completedSessions: 3,
+    startDate: '14 Nov 2026',
+    endDate: '06 Feb 2027',
+    status: 'aktif',
+    billingStatus: 'lunas',
+    pendingRequest: null,
+  },
 };
 
 export const aleshaModules = [
@@ -457,5 +472,26 @@ export const aleshaTeacherNotes = [
     title: 'Sesi 02: Artikel a/an/the Sangat Rapi',
     content:
       'Sudah memahami perbedaan bunyi vokal untuk a/an dan penggunaan "the" pada benda spesifik.',
+  },
+];
+
+export const aleshaPayments = [
+  {
+    id: 'pay-a1',
+    invoiceNo: 'INV/KEEN/071126/107',
+    actionType: 'pendaftaran',
+    packageTier: 'GROW',
+    durationCode: 'FOUNDATION',
+    durationMonths: 3,
+    paymentScheme: 'lunas',
+    totalPackageAmount: 600000,
+    amount: 600000,
+    remainingBalance: 0,
+    method: 'Transfer Bank BCA',
+    status: 'lunas',
+    paidAtLabel: '7 Nov 2026',
+    dueDateLabel: '14 Nov 2026',
+    note: 'Pembayaran Paket GROW • Foundation 3 Bulan (12 Sesi)',
+    createdAtMs: 1794009600000,
   },
 ];
