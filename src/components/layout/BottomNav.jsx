@@ -16,7 +16,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="h-[68px] shrink-0 w-full bg-white border-t border-slate-200 px-2 flex items-center justify-around z-30"
+      className="min-h-[68px] pb-[env(safe-area-inset-bottom)] shrink-0 w-full bg-white border-t border-slate-200 px-2 flex items-center justify-around z-30"
     >
       {navItems.map((item) => {
         const Icon = item.icon;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kavio-portal-v1';
+const CACHE_NAME = 'kavio-portal-v2';
 const APP_SHELL_URLS = [
   '/',
   '/index.html',

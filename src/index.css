@@ -26,18 +26,31 @@
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color: var(--text-primary);
-    background-color: #111827;
+    background-color: #F8FAFC;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (min-width: 640px) {
+    html,
+    body {
+      background-color: #111827;
+    }
   }
 }
 
 /* Desktop subtle grid backdrop outside mobile app shell */
 .desktop-grid-backdrop {
-  background-color: #111827;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-color: #F8FAFC;
+}
+
+@media (min-width: 640px) {
+  .desktop-grid-backdrop {
+    background-color: #111827;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
 }
 
 /* Hide scrollbars for horizontal pill strips while keeping touch scroll */
