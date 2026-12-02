@@ -1,0 +1,16 @@
+# Dependencies & Build Output
+node_modules/
+dist/
+.vite/
+
+# Environment & Local Tooling
+.env
+.env.*
+.firebase/
+.vercel/
+firebase-debug.log
+*.log
+
+# Unrelated raw media in folder
+01-12-26 - Keunggulan*.png
+Gemini_Generated_Image_*.jpg

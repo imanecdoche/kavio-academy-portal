@@ -1,0 +1,349 @@
+import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
+import {
+  onAuthStateChanged,
+  signInAnonymously,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
+import { auth } from '../lib/firebase';
+import {
+  seedUserPortalIfEmpty,
+  subscribePortalData,
+  syncSubmitTask,
+  syncRescheduleSession,
+  syncCancelReschedule,
+  syncCompleteModule,
+  isAleshaAccount,
+  backfillMissingAleshaRoadmap,
+} from '../lib/portalService';
+import { isPhoneInput, toFirebaseAuthEmail } from '../lib/phoneAuth';
+import {
+  mockUser,
+  initialModules,
+  initialTasks,
+  initialSchedules,
+} from '../data/mockData';
+import {
+  aleshaUser,
+  aleshaModules,
+  aleshaTasks,
+  aleshaSchedules,
+} from '../data/aleshaData';
+
+const AppContext = createContext(null);
+
+export function AppProvider({ children }) {
+  const [firebaseUser, setFirebaseUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [role, setRole] = useState('siswa'); // 'siswa' | 'wali'
+  const [user, setUser] = useState(mockUser);
+  const [modules, setModules] = useState(initialModules);
+  const [tasks, setTasks] = useState(initialTasks);
+  const [schedules, setSchedules] = useState(initialSchedules);
+  const [toast, setToast] = useState(null);
+  const [modalLockCount, setModalLockCount] = useState(0);
+  const toastTimerRef = useRef(null);
+
+  const showToast = useCallback((message, type = 'success') => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToast({ id: Date.now(), message, type });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+    }, 3200);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToast(null);
+  }, []);
+
+  const lockScroll = useCallback(() => {
+    setModalLockCount((c) => c + 1);
+  }, []);
+
+  const unlockScroll = useCallback(() => {
+    setModalLockCount((c) => Math.max(0, c - 1));
+  }, []);
+
+  // Listen to Firebase Auth state and subscribe to Firestore portal data
+  useEffect(() => {
+    let unsubFirestore = null;
+
+    const unsubAuth = onAuthStateChanged(auth, (fbUser) => {
+      setFirebaseUser(fbUser);
+      setAuthReady(true);
+
+      if (unsubFirestore) {
+        unsubFirestore();
+        unsubFirestore = null;
+      }
+
+      if (fbUser) {
+        setIsAuthenticated(true);
+        if (isAleshaAccount(fbUser.email || '')) {
+          backfillMissingAleshaRoadmap(fbUser.uid).catch((err) => {
+            console.warn('Alesha roadmap backfill skipped:', err?.message || err);
+          });
+        }
+        unsubFirestore = subscribePortalData(fbUser.uid, {
+          onUser: (data) => {
+            setUser(data);
+            if (data.role) setRole(data.role);
+          },
+          onModules: setModules,
+          onTasks: setTasks,
+          onSchedules: setSchedules,
+          onError: (err) => {
+            console.warn('Firestore sync standby:', err?.message || err);
+          },
+        });
+      } else {
+        setIsAuthenticated(false);
+      }
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubFirestore) unsubFirestore();
+    };
+  }, []);
+
+  const login = useCallback(
+    async (selectedRole = 'siswa', credentials = {}) => {
+      const { identifier, email, password, isDemo } = credentials;
+      const rawId = (identifier ?? email ?? '').trim();
+
+      try {
+        let userCred;
+        let authIdentifier = rawId;
+
+        if (!isDemo && (isPhoneInput(rawId) || rawId.includes('@')) && password) {
+          const authEmail = toFirebaseAuthEmail(rawId);
+          authIdentifier = authEmail;
+          userCred = await signInWithEmailAndPassword(auth, authEmail, password);
+        } else {
+          userCred = await signInAnonymously(auth);
+        }
+
+        const uid = userCred.user.uid;
+        const useAlesha = isAleshaAccount(authIdentifier);
+        const activeBaseUser = useAlesha ? aleshaUser : mockUser;
+
+        setRole(selectedRole);
+        setUser({ ...activeBaseUser, role: selectedRole });
+        if (useAlesha) {
+          setModules(aleshaModules);
+          setTasks(aleshaTasks);
+          setSchedules(aleshaSchedules);
+        } else {
+          setModules(initialModules);
+          setTasks(initialTasks);
+          setSchedules(initialSchedules);
+        }
+        setIsAuthenticated(true);
+
+        // Seed or update role in Firestore (non-blocking if Firestore not enabled yet)
+        seedUserPortalIfEmpty(uid, selectedRole, authIdentifier).catch((err) => {
+          console.warn('Firestore seed skipped:', err?.message || err);
+        });
+
+        showToast(
+          selectedRole === 'wali'
+            ? `Selamat datang, ${activeBaseUser.guardianName} (Wali Murid)`
+            : `Selamat datang kembali, ${activeBaseUser.name}!`,
+          'success'
+        );
+        return true;
+      } catch (err) {
+        console.error('Firebase Auth error:', err);
+        const msg =
+          err?.code === 'auth/invalid-credential' ||
+          err?.code === 'auth/wrong-password' ||
+          err?.code === 'auth/user-not-found'
+            ? 'Nomor telepon atau kata sandi tidak sesuai.'
+            : 'Gagal masuk ke Firebase. Periksa koneksi atau gunakan Demo Quick Login.';
+        showToast(msg, 'info');
+        return false;
+      }
+    },
+    [showToast]
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await signOut(auth);
+    } catch (err) {
+      console.warn('Sign out warning:', err);
+    }
+    setIsAuthenticated(false);
+    setUser(mockUser);
+    setModules(initialModules);
+    setTasks(initialTasks);
+    setSchedules(initialSchedules);
+    showToast('Anda telah keluar dari akun KAVIO Academy.', 'info');
+  }, [showToast]);
+
+  const submitTask = useCallback(
+    (taskId, { answerText, fileName }) => {
+      const nextCompleted = Math.min(user.stats.tasksTotal, user.stats.tasksCompleted + 1);
+
+      setTasks((prev) =>
+        prev.map((t) => {
+          if (t.id !== taskId) return t;
+          return {
+            ...t,
+            status: 'dikirim',
+            due: 'Baru saja dikirim',
+            submittedAnswer: answerText || `Lampiran: ${fileName}`,
+            fileName: fileName || null,
+          };
+        })
+      );
+
+      setUser((prev) => ({
+        ...prev,
+        stats: {
+          ...prev.stats,
+          tasksCompleted: nextCompleted,
+        },
+      }));
+
+      if (firebaseUser) {
+        syncSubmitTask(
+          firebaseUser.uid,
+          taskId,
+          { answerText, fileName },
+          nextCompleted,
+          user.stats
+        ).catch((err) => console.warn('Firestore submitTask error:', err));
+      }
+
+      showToast('Tugas berhasil dikirim ke Kak Argon!', 'success');
+    },
+    [firebaseUser, user.stats, showToast]
+  );
+
+  const rescheduleSession = useCallback(
+    (sessionId, { newDate, newSlot, reason }) => {
+      setSchedules((prev) =>
+        prev.map((s) => {
+          if (s.id !== sessionId) return s;
+          return {
+            ...s,
+            status: 'menunggu_konfirmasi',
+            rescheduleInfo: { newDate, newSlot, reason },
+          };
+        })
+      );
+
+      if (firebaseUser) {
+        syncRescheduleSession(firebaseUser.uid, sessionId, { newDate, newSlot, reason }).catch(
+          (err) => console.warn('Firestore reschedule error:', err)
+        );
+      }
+
+      showToast('Permintaan reschedule dikirim ke Admin & Kak Argon.', 'success');
+    },
+    [firebaseUser, showToast]
+  );
+
+  const cancelReschedule = useCallback(
+    (sessionId) => {
+      setSchedules((prev) =>
+        prev.map((s) => {
+          if (s.id !== sessionId) return s;
+          return {
+            ...s,
+            status: 'terjadwal',
+            rescheduleInfo: null,
+          };
+        })
+      );
+
+      if (firebaseUser) {
+        syncCancelReschedule(firebaseUser.uid, sessionId).catch((err) =>
+          console.warn('Firestore cancelReschedule error:', err)
+        );
+      }
+
+      showToast('Pengajuan perubahan jadwal dibatalkan.', 'info');
+    },
+    [firebaseUser, showToast]
+  );
+
+  const completeModuleProgress = useCallback(
+    (moduleId) => {
+      const shouldUnlockMod4 = moduleId === 'mod-3';
+
+      setModules((prev) => {
+        const updated = prev.map((m) => {
+          if (m.id !== moduleId) return m;
+          return {
+            ...m,
+            progress: 100,
+            status: 'selesai',
+          };
+        });
+        const mod3 = updated.find((m) => m.id === 'mod-3');
+        if (mod3 && mod3.progress === 100) {
+          return updated.map((m) =>
+            m.id === 'mod-4' && m.status === 'terkunci'
+              ? { ...m, status: 'berlangsung', progress: 10 }
+              : m
+          );
+        }
+        return updated;
+      });
+
+      if (firebaseUser) {
+        syncCompleteModule(firebaseUser.uid, moduleId, shouldUnlockMod4).catch((err) =>
+          console.warn('Firestore completeModule error:', err)
+        );
+      }
+
+      showToast('Latihan selesai! Progres modul diperbarui ke 100%.', 'success');
+    },
+    [firebaseUser, showToast]
+  );
+
+  return (
+    <AppContext.Provider
+      value={{
+        authReady,
+        firebaseUser,
+        isAuthenticated,
+        role,
+        setRole,
+        user,
+        modules,
+        tasks,
+        schedules,
+        toast,
+        showToast,
+        dismissToast,
+        isScrollLocked: modalLockCount > 0,
+        lockScroll,
+        unlockScroll,
+        login,
+        logout,
+        submitTask,
+        rescheduleSession,
+        cancelReschedule,
+        completeModuleProgress,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

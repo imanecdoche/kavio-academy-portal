@@ -1,0 +1,317 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — KAVIO Academy Student & Parent Portal
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (must match request.auth.uid)
+// Fields:
+//   - id: string (optional, 1..64 chars, immutable once set) - Student/portal ID
+//   - name: string (required, 1..100 chars) - Student display name
+//   - role: string (required, 'siswa' | 'wali') - Active portal view role
+//   - level: string (optional, 1..50 chars) - Current level label
+//   - levelTitle: string (optional, 1..100 chars) - Current level title
+//   - guardianName: string (optional, 1..100 chars) - Parent/guardian name
+//   - teacherName: string (optional, 1..100 chars) - Assigned tutor name
+//   - location: string (optional, 1..120 chars) - Tutoring location
+//   - streakDays: number (optional, 0..10000) - Learning streak count
+//   - stats: map (optional, allowed keys: attendance, completedModules,
+//     totalHours, tasksCompleted, tasksTotal, averageScore; all numbers >= 0)
+//   - adminWhatsApp: string (optional, 1..30 chars) - Admin WhatsApp number
+//   - email: string (optional, valid email, <= 150 chars) - Student email
+//   - phone: string (optional, 1..30 chars) - Student phone
+//   - guardianPhone: string (optional, 1..30 chars) - Guardian phone
+//   - joinDate: string (optional, 1..60 chars) - Enrollment date label
+//   - createdAt: timestamp (optional, immutable once set) - Creation timestamp
+//   - updatedAt: timestamp (optional) - Last update timestamp
+//
+// Subcollection: users/{userId}/modules
+// Document ID: {moduleId}
+// Fields:
+//   - id: string (optional, 1..64 chars, immutable once set)
+//   - title: string (required, 1..150 chars)
+//   - category: string (required, 1..60 chars)
+//   - status: string (required, 'selesai' | 'berlangsung' | 'terkunci')
+//   - progress: number (required, 0..100)
+//   - formats: list (optional, max 10 items)
+//   - duration: string (optional, 1..50 chars)
+//   - summary: string (optional, 0..1000 chars)
+//   - blocks: list (optional, max 20 items)
+//   - videoTitle: string (optional, 0..200 chars)
+//   - pdfName: string (optional, 0..200 chars)
+//   - updatedAt: timestamp (optional)
+//
+// Subcollection: users/{userId}/tasks
+// Document ID: {taskId}
+// Fields:
+//   - id: string (optional, 1..64 chars, immutable once set)
+//   - title: string (required, 1..150 chars)
+//   - module: string (required, 1..150 chars)
+//   - due: string (required, 1..100 chars)
+//   - status: string (required, 'belum_dikirim' | 'dikirim' | 'dinilai')
+//   - score: number | null (optional, 0..100)
+//   - feedback: string | null (optional, 0..1000 chars)
+//   - instructions: string (optional, 0..2000 chars)
+//   - submittedAnswer: string | null (optional, 0..5000 chars)
+//   - fileName: string | null (optional, 0..255 chars)
+//   - submittedAt: timestamp (optional)
+//   - updatedAt: timestamp (optional)
+//
+// Subcollection: users/{userId}/schedules
+// Document ID: {scheduleId}
+// Fields:
+//   - id: string (optional, 1..64 chars, immutable once set)
+//   - dateKey: string (required, 1..20 chars)
+//   - dateLabel: string (required, 1..60 chars)
+//   - time: string (required, 1..50 chars)
+//   - shortTime: string (optional, 1..30 chars)
+//   - location: string (optional, 1..120 chars)
+//   - title: string (required, 1..150 chars)
+//   - topic: string (optional, 1..150 chars)
+//   - teacher: string (optional, 1..100 chars)
+//   - status: string (required, 'terjadwal' | 'menunggu_konfirmasi' | 'selesai')
+//   - isToday: bool (optional)
+//   - rescheduleInfo: map | null (optional, keys: newDate, newSlot, reason)
+//   - updatedAt: timestamp (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(data, field, minLen, maxLen) {
+      return data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isValidNullableString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 150 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidOptionalList(data, field, maxSize) {
+      return !(field in data) ||
+        (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isValidOptionalBoundedNumber(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        (data[field] is number &&
+         data[field] >= minVal &&
+         data[field] <= maxVal);
+    }
+
+    function isImmutableIfPresent(field) {
+      return !(field in resource.data) ||
+        (field in request.resource.data &&
+         request.resource.data[field] == resource.data[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUserStats(stats) {
+      return stats is map &&
+        hasOnlyAllowedFields(stats, [
+          'attendance', 'completedModules', 'totalHours',
+          'tasksCompleted', 'tasksTotal', 'averageScore'
+        ]) &&
+        isValidOptionalBoundedNumber(stats, 'attendance', 0, 100) &&
+        isValidOptionalBoundedNumber(stats, 'completedModules', 0, 10000) &&
+        isValidOptionalBoundedNumber(stats, 'totalHours', 0, 100000) &&
+        isValidOptionalBoundedNumber(stats, 'tasksCompleted', 0, 10000) &&
+        isValidOptionalBoundedNumber(stats, 'tasksTotal', 0, 10000) &&
+        isValidOptionalBoundedNumber(stats, 'averageScore', 0, 100);
+    }
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'role', 'level', 'levelTitle', 'guardianName',
+          'teacherName', 'location', 'streakDays', 'stats', 'adminWhatsApp',
+          'email', 'phone', 'guardianPhone', 'joinDate', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'role']) &&
+        isValidOptionalString(data, 'id', 1, 64) &&
+        validStringLength(data, 'name', 1, 100) &&
+        data.role in ['siswa', 'wali'] &&
+        isValidOptionalString(data, 'level', 1, 50) &&
+        isValidOptionalString(data, 'levelTitle', 1, 100) &&
+        isValidOptionalString(data, 'guardianName', 1, 100) &&
+        isValidOptionalString(data, 'teacherName', 1, 100) &&
+        isValidOptionalString(data, 'location', 1, 120) &&
+        isValidOptionalBoundedNumber(data, 'streakDays', 0, 10000) &&
+        (!('stats' in data) || isValidUserStats(data.stats)) &&
+        isValidOptionalString(data, 'adminWhatsApp', 1, 30) &&
+        (!('email' in data) || isValidEmail(data.email)) &&
+        isValidOptionalString(data, 'phone', 1, 30) &&
+        isValidOptionalString(data, 'guardianPhone', 1, 30) &&
+        isValidOptionalString(data, 'joinDate', 1, 60) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidModule(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'title', 'category', 'status', 'progress', 'formats',
+          'duration', 'summary', 'blocks', 'videoTitle', 'pdfName', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['title', 'category', 'status', 'progress']) &&
+        isValidOptionalString(data, 'id', 1, 64) &&
+        validStringLength(data, 'title', 1, 150) &&
+        validStringLength(data, 'category', 1, 60) &&
+        data.status in ['selesai', 'berlangsung', 'terkunci'] &&
+        data.progress is number && data.progress >= 0 && data.progress <= 100 &&
+        isValidOptionalList(data, 'formats', 10) &&
+        isValidOptionalString(data, 'duration', 1, 50) &&
+        isValidOptionalString(data, 'summary', 0, 1000) &&
+        isValidOptionalList(data, 'blocks', 20) &&
+        isValidOptionalString(data, 'videoTitle', 0, 200) &&
+        isValidOptionalString(data, 'pdfName', 0, 200) &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidTask(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'title', 'module', 'due', 'status', 'score', 'feedback',
+          'instructions', 'submittedAnswer', 'fileName', 'submittedAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['title', 'module', 'due', 'status']) &&
+        isValidOptionalString(data, 'id', 1, 64) &&
+        validStringLength(data, 'title', 1, 150) &&
+        validStringLength(data, 'module', 1, 150) &&
+        validStringLength(data, 'due', 1, 100) &&
+        data.status in ['belum_dikirim', 'dikirim', 'dinilai'] &&
+        (!('score' in data) || data.score == null ||
+          (data.score is number && data.score >= 0 && data.score <= 100)) &&
+        isValidNullableString(data, 'feedback', 0, 1000) &&
+        isValidOptionalString(data, 'instructions', 0, 2000) &&
+        isValidNullableString(data, 'submittedAnswer', 0, 5000) &&
+        isValidNullableString(data, 'fileName', 0, 255) &&
+        isValidOptionalTimestamp(data, 'submittedAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidRescheduleInfo(info) {
+      return info is map &&
+        hasOnlyAllowedFields(info, ['newDate', 'newSlot', 'reason']) &&
+        hasRequiredFields(info, ['newDate', 'newSlot', 'reason']) &&
+        validStringLength(info, 'newDate', 1, 60) &&
+        validStringLength(info, 'newSlot', 1, 40) &&
+        validStringLength(info, 'reason', 1, 500);
+    }
+
+    function isValidSchedule(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'dateKey', 'dateLabel', 'time', 'shortTime', 'location',
+          'title', 'topic', 'teacher', 'status', 'isToday',
+          'rescheduleInfo', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['dateKey', 'dateLabel', 'time', 'title', 'status']) &&
+        isValidOptionalString(data, 'id', 1, 64) &&
+        validStringLength(data, 'dateKey', 1, 20) &&
+        validStringLength(data, 'dateLabel', 1, 60) &&
+        validStringLength(data, 'time', 1, 50) &&
+        isValidOptionalString(data, 'shortTime', 1, 30) &&
+        isValidOptionalString(data, 'location', 1, 120) &&
+        validStringLength(data, 'title', 1, 150) &&
+        isValidOptionalString(data, 'topic', 1, 150) &&
+        isValidOptionalString(data, 'teacher', 1, 100) &&
+        data.status in ['terjadwal', 'menunggu_konfirmasi', 'selesai'] &&
+        (!('isToday' in data) || data.isToday is bool) &&
+        (!('rescheduleInfo' in data) || data.rescheduleInfo == null ||
+          isValidRescheduleInfo(data.rescheduleInfo)) &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Portal user profile & stats (contains PII: strictly owner-only)
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) &&
+        isValidUser(request.resource.data) &&
+        isImmutableIfPresent('id') &&
+        isImmutableIfPresent('createdAt');
+
+      // Learning modules & progress for that user
+      match /modules/{moduleId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidModule(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidModule(request.resource.data) &&
+          isImmutableIfPresent('id');
+      }
+
+      // Daily tasks & submissions for that user
+      match /tasks/{taskId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidTask(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidTask(request.resource.data) &&
+          isImmutableIfPresent('id');
+      }
+
+      // Tutoring session schedules & reschedule requests for that user
+      match /schedules/{scheduleId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidSchedule(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidSchedule(request.resource.data) &&
+          isImmutableIfPresent('id');
+      }
+    }
+
+    // ===============================================================
+    // Default Deny — Reject all other paths
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
