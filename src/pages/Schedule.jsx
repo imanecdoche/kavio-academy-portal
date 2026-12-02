@@ -122,11 +122,9 @@ export default function Schedule() {
     [schedules, selectedDay]
   );
 
-  const upcomingSessions = useMemo(() => {
-    return schedules
-      .filter((s) => s.dateKey !== selectedDay)
-      .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
-  }, [schedules, selectedDay]);
+  const allSchedulesSorted = useMemo(() => {
+    return [...schedules].sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+  }, [schedules]);
 
   const isSelectedActuallyToday = activeSession?.dateKey === todayKey;
   const isActiveCompleted =
@@ -279,9 +277,9 @@ export default function Schedule() {
           </section>
         )}
 
-        {/* Daftar Jadwal Mendatang */}
+        {/* Daftar Semua Jadwal (Fixed, tidak terpengaruh tanggal strip yang dipilih) */}
         <section className="space-y-2.5">
-          <h3 className="text-[15px] font-semibold text-[#0F172A]">Jadwal Lainnya</h3>
+          <h3 className="text-[15px] font-semibold text-[#0F172A]">Daftar Jadwal</h3>
 
           <motion.div
             initial="hidden"
@@ -292,7 +290,7 @@ export default function Schedule() {
             }}
             className="space-y-2.5"
           >
-            {upcomingSessions.map((session) => {
+            {allSchedulesSorted.map((session) => {
               const isWaiting = session.status === 'menunggu_konfirmasi';
               const isCompleted = session.status === 'selesai' || session.dateKey < todayKey;
 
@@ -338,15 +336,13 @@ export default function Schedule() {
                   )}
 
                   {!isWaiting && !isCompleted && session.id === nextSessionId && (
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => setRescheduleTarget(session)}
-                        className="text-[12px] font-semibold text-[#2563EB] hover:underline whitespace-nowrap"
-                      >
-                        Ajukan Reschedule
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRescheduleTarget(session)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] hover:bg-blue-700 border border-blue-500 border-b-[4px] border-b-[#1D4ED8] active:border-b active:translate-y-[2px] text-white text-[12.5px] font-bold flex items-center justify-center transition-all whitespace-nowrap"
+                    >
+                      Ajukan Reschedule
+                    </button>
                   )}
                 </motion.div>
               );
