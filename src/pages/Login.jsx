@@ -1,49 +1,36 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Phone, Lock, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
+import { Phone, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
 import { useApp } from '../context/AppContext';
 import BottomSheet from '../components/ui/BottomSheet';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 
 export default function Login() {
-  const { login, user } = useApp();
+  const { login, user, showToast } = useApp();
   const navigate = useNavigate();
 
   const [selectedRole, setSelectedRole] = useState('siswa');
-  const [identifier, setIdentifier] = useState('085220441224');
-  const [password, setPassword] = useState('kavio2027');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleRoleSwitch = (nextRole) => {
-    setSelectedRole(nextRole);
-    if (identifier === '085220441224' && nextRole === 'wali') {
-      setIdentifier('081292705685');
-    } else if (identifier === '081292705685' && nextRole === 'siswa') {
-      setIdentifier('085220441224');
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
+    if (!identifier.trim() || !password) {
+      showToast('Masukkan nomor telepon dan kata sandi terlebih dahulu.', 'info');
+      return;
+    }
     setIsSubmitting(true);
     const ok = await login(selectedRole, {
       identifier,
       password,
       isDemo: false,
     });
-    setIsSubmitting(false);
-    if (ok) navigate('/');
-  };
-
-  const handleQuickLogin = async () => {
-    if (isSubmitting) return;
-    setIsSubmitting(true);
-    const ok = await login(selectedRole, { isDemo: true });
     setIsSubmitting(false);
     if (ok) navigate('/');
   };
@@ -79,7 +66,7 @@ export default function Login() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => handleRoleSwitch(item.id)}
+                onClick={() => setSelectedRole(item.id)}
                 className={`relative py-2.5 px-3 rounded-xl text-[13px] font-semibold transition whitespace-nowrap ${
                   active ? 'text-white' : 'text-[#475569] hover:text-[#0F172A]'
                 }`}
@@ -164,19 +151,11 @@ export default function Login() {
 
           <button
             type="submit"
-            className="w-full bg-[#0F294A] hover:bg-[#0F172A] active:scale-[0.99] text-white rounded-xl py-3.5 font-semibold text-[14px] flex items-center justify-center gap-2 transition whitespace-nowrap shadow-sm"
+            disabled={isSubmitting}
+            className="w-full bg-[#0F294A] hover:bg-[#0F172A] active:scale-[0.99] disabled:opacity-60 text-white rounded-xl py-3.5 font-semibold text-[14px] flex items-center justify-center gap-2 transition whitespace-nowrap shadow-sm"
           >
-            Masuk
+            {isSubmitting ? 'Memproses...' : 'Masuk'}
             <ArrowRight size={17} />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleQuickLogin}
-            className="w-full bg-slate-100 hover:bg-slate-200/80 text-[#0F294A] rounded-xl py-2.5 font-semibold text-[12.5px] flex items-center justify-center gap-1.5 transition whitespace-nowrap"
-          >
-            <Sparkles size={14} className="text-[#F59E0B]" />
-            Demo Quick Login ({selectedRole === 'wali' ? 'Ibu Rina' : 'Ahmad Rafif'})
           </button>
         </form>
       </div>

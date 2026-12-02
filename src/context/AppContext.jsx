@@ -122,13 +122,13 @@ export function AppProvider({ children }) {
         let userCred;
         let authIdentifier = rawId;
 
-        if (!isDemo && (isPhoneInput(rawId) || rawId.includes('@')) && password) {
-          const authEmail = toFirebaseAuthEmail(rawId);
-          authIdentifier = authEmail;
-          userCred = await signInWithEmailAndPassword(auth, authEmail, password);
-        } else {
-          userCred = await signInAnonymously(auth);
+        if (!rawId || !password || (!isPhoneInput(rawId) && !rawId.includes('@'))) {
+          showToast('Masukkan nomor telepon/email dan kata sandi yang valid.', 'info');
+          return false;
         }
+        const authEmail = toFirebaseAuthEmail(rawId);
+        authIdentifier = authEmail;
+        userCred = await signInWithEmailAndPassword(auth, authEmail, password);
 
         const uid = userCred.user.uid;
         const useAlesha = isAleshaAccount(authIdentifier);
