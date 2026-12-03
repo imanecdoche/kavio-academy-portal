@@ -6,7 +6,6 @@ import {
   Layers,
   Clock,
   ArrowUpRight,
-  Lock,
   Receipt,
   CalendarRange,
 } from 'lucide-react';
@@ -108,11 +107,12 @@ export default function PackagePaymentModal({
 
   const handleConfirmPayment = () => {
     if (!isWali) return;
+    const isPelunasan = actionType === 'pelunasan' && outstandingDpPayment;
     const created = submitPackageAction({
       actionType,
-      tierCode: effectiveTierCode,
-      durationCode: selectedDuration,
-      paymentScheme: actionType === 'pelunasan' ? 'pelunasan' : paymentScheme,
+      tierCode: isPelunasan ? outstandingDpPayment.packageTier : effectiveTierCode,
+      durationCode: isPelunasan ? outstandingDpPayment.durationCode : selectedDuration,
+      paymentScheme: isPelunasan ? 'pelunasan' : paymentScheme,
       method: activeChannel.name,
     });
     if (created) {
@@ -135,7 +135,7 @@ export default function PackagePaymentModal({
       subtitle={
         isWali
           ? `Wali Murid • Ananda ${user.name}`
-          : `${user.name} • Mode Baca Saja (Siswa)`
+          : `${user.name} • ${user.level}`
       }
       footer={
         isWali && activeTab === 'kelola' ? (
@@ -159,17 +159,6 @@ export default function PackagePaymentModal({
       }
     >
       <div className="space-y-4">
-        {/* Role Access Notice for Siswa */}
-        {!isWali && (
-          <div className="rounded-2xl bg-slate-100 px-3.5 py-3 flex items-start gap-2.5 text-[#334155]">
-            <Lock size={16} className="text-[#0F294A] shrink-0 mt-0.5" />
-            <p className="text-[12px] leading-relaxed">
-              Mode <span className="font-bold text-[#0F172A]">Siswa (Baca Saja)</span>. Perpanjangan paket, pergantian paket, maupun konfirmasi pembayaran dilakukan melalui akun{' '}
-              <span className="font-semibold text-[#0F172A]">Wali Murid ({user.guardianName})</span>.
-            </p>
-          </div>
-        )}
-
         {/* Top Switcher Tabs (Wali Murid only) */}
         {isWali && (
           <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-200/75">
@@ -732,16 +721,35 @@ export default function PackagePaymentModal({
 
             {/* Summary Card */}
             <div className="rounded-2xl bg-slate-100 p-3.5 space-y-1.5 text-[12px]">
-              <div className="flex justify-between text-[#475569]">
-                <span>Paket Pilihan</span>
-                <span className="font-bold text-[#0F172A]">
-                  {quote.tier.name} • {quote.duration.shortName}
-                </span>
-              </div>
-              <div className="flex justify-between text-[#475569]">
-                <span>Total Kuota Sesi</span>
-                <span className="font-semibold text-[#0F172A]">{quote.totalSessions} Sesi</span>
-              </div>
+              {actionType === 'pelunasan' && outstandingDpPayment ? (
+                <>
+                  <div className="flex justify-between text-[#475569]">
+                    <span>Tagihan Referensi</span>
+                    <span className="font-mono font-bold text-[#0F172A]">
+                      {outstandingDpPayment.invoiceNo}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[#475569]">
+                    <span>Sudah Dibayar</span>
+                    <span className="font-semibold text-[#0F172A]">
+                      {formatIDR(outstandingDpPayment.amount)}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between text-[#475569]">
+                    <span>Paket Pilihan</span>
+                    <span className="font-bold text-[#0F172A]">
+                      {quote.tier.name} • {quote.duration.shortName}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[#475569]">
+                    <span>Total Kuota Sesi</span>
+                    <span className="font-semibold text-[#0F172A]">{quote.totalSessions} Sesi</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between text-[#0F172A] pt-1.5 border-t border-slate-200 text-[13.5px] font-extrabold">
                 <span>Total Dibayar Sekarang</span>
                 <span className="text-[#0F294A]">

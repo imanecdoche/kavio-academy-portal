@@ -123,8 +123,22 @@ export async function backfillMissingAleshaRoadmap(uid) {
     }
   }
 
+  const payMap = new Map(paySnap.docs.map((d) => [d.id, d.data()]));
+  const existingPayA1 = payMap.get('pay-a1');
+  const needsPayA1Migration =
+    existingPayA1 &&
+    existingPayA1.amount === 600000 &&
+    existingPayA1.note === 'Pembayaran Paket GROW • Foundation 3 Bulan (12 Sesi)';
+
   const userData = userSnap.data();
-  if (userData && (userData.stats?.tasksTotal > 0 || userData.stats?.tasksCompleted > 0 || !userData.activePackage)) {
+  const needsActivePackageFix =
+    userData &&
+    (!userData.activePackage ||
+      (needsPayA1Migration &&
+        userData.activePackage.billingStatus === 'lunas' &&
+        !userData.activePackage.pendingRequest));
+
+  if (userData && (userData.stats?.tasksTotal > 0 || userData.stats?.tasksCompleted > 0 || needsActivePackageFix)) {
     const userUpdates = {
       updatedAt: serverTimestamp(),
     };
@@ -138,12 +152,17 @@ export async function backfillMissingAleshaRoadmap(uid) {
     }
     if (!userData.activePackage) {
       userUpdates.activePackage = aleshaUser.activePackage;
+    } else if (needsActivePackageFix) {
+      userUpdates.activePackage = {
+        ...userData.activePackage,
+        billingStatus: 'dp_terbayar',
+      };
     }
     batch.update(doc(db, 'users', uid), userUpdates);
     hasWrites = true;
   }
 
-  if (paySnap.empty) {
+  if (paySnap.empty || needsPayA1Migration) {
     for (const pay of aleshaPayments) {
       batch.set(doc(db, 'users', uid, 'payments', pay.id), {
         ...pay,
