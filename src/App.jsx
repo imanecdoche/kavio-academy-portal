@@ -8,6 +8,7 @@ import Modules from './pages/Modules';
 import Tasks from './pages/Tasks';
 import Schedule from './pages/Schedule';
 import Profile from './pages/Profile';
+import AdminDashboard from './pages/AdminDashboard';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useApp();
@@ -68,6 +69,7 @@ function AnimatedRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route path="/admin" element={<AdminDashboard />} />
         <Route path="*" element={<Navigate to={isAuthenticated ? '/' : '/login'} replace />} />
       </Routes>
     </AnimatePresence>

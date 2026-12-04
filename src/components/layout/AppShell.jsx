@@ -9,17 +9,31 @@ export default function AppShell({ children }) {
   const { isAuthenticated, isScrollLocked } = useApp();
   const scrollContainerRef = useRef(null);
   const { pathname } = useLocation();
+  const isAdminRoute = pathname.startsWith('/admin');
 
-  const lenisRef = useLenis(scrollContainerRef, isScrollLocked);
+  const lenisRef = useLenis(scrollContainerRef, isScrollLocked || isAdminRoute);
 
   // Scroll to top smoothly on route change
   useEffect(() => {
+    if (isAdminRoute) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true });
     } else if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0;
     }
-  }, [pathname, lenisRef]);
+  }, [pathname, lenisRef, isAdminRoute]);
+
+  if (isAdminRoute) {
+    return (
+      <div className="min-h-screen w-full bg-[#F8FAFC]">
+        <Toast />
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="desktop-grid-backdrop min-h-[100dvh] w-full flex items-center justify-center sm:p-3">

@@ -1,0 +1,628 @@
+import {
+  collection,
+  doc,
+  getDocs,
+  writeBatch,
+  serverTimestamp,
+} from 'firebase/firestore';
+import { app, db } from './firebase';
+import {
+  PACKAGE_TIERS,
+  DURATION_PACKAGES,
+  formatIDR,
+} from '../data/packageCatalog';
+import { toFirebaseAuthEmail, normalizePhone } from './phoneAuth';
+
+export const ADMIN_EMAIL = 'admin@kavio.id';
+
+export function isAdminEmail(email = '') {
+  return String(email || '').trim().toLowerCase() === ADMIN_EMAIL;
+}
+
+function formatShortDateId(date = new Date()) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+export function generateInvoiceNumber(prefix = 'INV/KEEN') {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yy = String(now.getFullYear()).slice(-2);
+  const rand = String(Math.floor(Math.random() * 900) + 100);
+  return `${prefix}/${dd}${mm}${yy}/${rand}`;
+}
+
+/**
+ * Fetch all portal users + subcollections and group linked Siswa & Wali UIDs
+ * that belong to the same student ID (e.g. Alesha + Ibu Handayani -> KAV-2026-0107).
+ */
+export async function fetchAllStudentRecords() {
+  const usersSnap = await getDocs(collection(db, 'users'));
+  const rawAccounts = [];
+
+  await Promise.all(
+    usersSnap.docs.map(async (uDoc) => {
+      const data = uDoc.data();
+      if (!data || !data.name || isAdminEmail(data.email)) return;
+
+      const [modSnap, taskSnap, schSnap, paySnap] = await Promise.all([
+        getDocs(collection(db, 'users', uDoc.id, 'modules')),
+        getDocs(collection(db, 'users', uDoc.id, 'tasks')),
+        getDocs(collection(db, 'users', uDoc.id, 'schedules')),
+        getDocs(collection(db, 'users', uDoc.id, 'payments')),
+      ]);
+
+      rawAccounts.push({
+        uid: uDoc.id,
+        user: data,
+        modules: modSnap.docs.map((d) => d.data()),
+        tasks: taskSnap.docs.map((d) => d.data()),
+        schedules: schSnap.docs.map((d) => d.data()),
+        payments: paySnap.docs.map((d) => d.data()),
+      });
+    })
+  );
+
+  // Group accounts sharing the same student id (or fallback to uid)
+  const groupMap = new Map();
+  for (const acc of rawAccounts) {
+    const key = acc.user.id || acc.uid;
+    if (!groupMap.has(key)) {
+      groupMap.set(key, []);
+    }
+    groupMap.get(key).push(acc);
+  }
+
+  const students = [];
+  for (const [studentId, accounts] of groupMap.entries()) {
+    // Prefer 'siswa' doc as base profile, or the one with pendingRequest
+    const primary =
+      accounts.find((a) => a.user.role === 'siswa') || accounts[0];
+
+    // Pick freshest activePackage (prefer one with pendingRequest or updatedAt)
+    const pkgAccount =
+      accounts.find((a) => a.user.activePackage?.pendingRequest) ||
+      accounts.find((a) => a.user.activePackage) ||
+      primary;
+
+    // Merge modules (prefer higher progress / non-locked)
+    const modMap = new Map();
+    for (const acc of accounts) {
+      for (const m of acc.modules) {
+        const prev = modMap.get(m.id);
+        if (!prev || (m.progress || 0) > (prev.progress || 0)) {
+          modMap.set(m.id, m);
+        }
+      }
+    }
+
+    // Merge tasks (prefer dinilai > dikirim > belum_dikirim)
+    const taskRank = { belum_dikirim: 1, dikirim: 2, dinilai: 3 };
+    const taskMap = new Map();
+    for (const acc of accounts) {
+      for (const t of acc.tasks) {
+        const prev = taskMap.get(t.id);
+        if (!prev || (taskRank[t.status] || 0) > (taskRank[prev.status] || 0)) {
+          taskMap.set(t.id, t);
+        }
+      }
+    }
+
+    // Merge schedules (prefer menunggu_konfirmasi > selesai > terjadwal)
+    const schRank = { terjadwal: 1, menunggu_konfirmasi: 3, selesai: 2 };
+    const schMap = new Map();
+    for (const acc of accounts) {
+      for (const s of acc.schedules) {
+        const prev = schMap.get(s.id);
+        if (!prev || (schRank[s.status] || 0) >= (schRank[prev.status] || 0)) {
+          schMap.set(s.id, s);
+        }
+      }
+    }
+
+    // Merge payments (prefer menunggu_verifikasi or lunas over older seed state)
+    const payMap = new Map();
+    for (const acc of accounts) {
+      for (const p of acc.payments) {
+        const prev = payMap.get(p.id);
+        if (
+          !prev ||
+          (p.status === 'menunggu_verifikasi' && prev.status !== 'lunas') ||
+          (p.status === 'lunas' && prev.status !== 'lunas')
+        ) {
+          payMap.set(p.id, p);
+        }
+      }
+    }
+
+    students.push({
+      studentId,
+      primaryUid: primary.uid,
+      uids: accounts.map((a) => ({
+        uid: a.uid,
+        role: a.user.role || 'siswa',
+        email: a.user.email || '',
+      })),
+      user: {
+        ...primary.user,
+        activePackage: pkgAccount.user.activePackage || null,
+      },
+      modules: Array.from(modMap.values()).sort((a, b) => a.id.localeCompare(b.id)),
+      tasks: Array.from(taskMap.values()).sort((a, b) => b.id.localeCompare(a.id)),
+      schedules: Array.from(schMap.values()).sort((a, b) =>
+        String(a.dateKey || '').localeCompare(String(b.dateKey || ''))
+      ),
+      payments: Array.from(payMap.values()).sort(
+        (a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)
+      ),
+    });
+  }
+
+  return students.sort((a, b) => a.user.name.localeCompare(b.user.name));
+}
+
+export async function adminVerifyPayment(student, payment, nextStatus = 'lunas') {
+  const batch = writeBatch(db);
+  const currentPkg = student.user.activePackage || {
+    tierCode: payment.packageTier || 'GROW',
+    durationCode: payment.durationCode || 'FOUNDATION',
+    durationMonths: payment.durationMonths || 3,
+    sessionsPerMonth: 4,
+    minutesPerSession: 60,
+    pricePerMonth: 200000,
+    totalSessions: 12,
+    completedSessions: 0,
+    startDate: formatShortDateId(),
+    endDate: '-',
+    status: 'aktif',
+    billingStatus: 'dp_terbayar',
+    pendingRequest: null,
+  };
+
+  const tier = PACKAGE_TIERS[payment.packageTier] || PACKAGE_TIERS[currentPkg.tierCode] || PACKAGE_TIERS.GROW;
+  const dur = DURATION_PACKAGES[payment.durationCode] || DURATION_PACKAGES[currentPkg.durationCode] || DURATION_PACKAGES.FOUNDATION;
+  const addedMonths = Number(payment.durationMonths) || dur.months || 1;
+  const addedSessions = tier.sessionsPerMonth * addedMonths;
+
+  let nextPackage = {
+    ...currentPkg,
+    billingStatus: nextStatus,
+    pendingRequest: null,
+  };
+
+  if (payment.actionType === 'perpanjang') {
+    nextPackage = {
+      ...nextPackage,
+      durationCode: dur.code,
+      durationMonths: (Number(currentPkg.durationMonths) || 0) + addedMonths,
+      totalSessions: (Number(currentPkg.totalSessions) || 0) + addedSessions,
+      status: 'aktif',
+    };
+  } else if (payment.actionType === 'ganti_paket') {
+    nextPackage = {
+      ...nextPackage,
+      tierCode: tier.code,
+      durationCode: dur.code,
+      durationMonths: addedMonths,
+      sessionsPerMonth: tier.sessionsPerMonth,
+      minutesPerSession: tier.minutesPerSession,
+      pricePerMonth: tier.pricePerMonth,
+      totalSessions: addedSessions,
+      completedSessions: 0,
+      status: 'aktif',
+    };
+  }
+
+  for (const acc of student.uids) {
+    batch.update(doc(db, 'users', acc.uid), {
+      activePackage: nextPackage,
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.set(
+      doc(db, 'users', acc.uid, 'payments', payment.id),
+      {
+        ...payment,
+        status: nextStatus,
+        remainingBalance: nextStatus === 'lunas' ? 0 : payment.remainingBalance,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    if (payment.actionType === 'pelunasan' && nextStatus === 'lunas') {
+      for (const prevPay of student.payments) {
+        if (prevPay.id !== payment.id && prevPay.status === 'dp_terbayar') {
+          batch.update(doc(db, 'users', acc.uid, 'payments', prevPay.id), {
+            status: 'lunas',
+            remainingBalance: 0,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+    }
+  }
+
+  await batch.commit();
+}
+
+export async function adminRecordManualPayment(
+  student,
+  { actionType, tierCode, durationCode, paymentScheme, amount, method, note, markLunas = true }
+) {
+  const batch = writeBatch(db);
+  const tier = PACKAGE_TIERS[tierCode] || PACKAGE_TIERS.GROW;
+  const dur = DURATION_PACKAGES[durationCode] || DURATION_PACKAGES.FOUNDATION;
+  const totalPackageAmount = tier.pricePerMonth * dur.months;
+  const numericAmount = Math.max(0, Number(amount) || 0);
+  const todayLabel = formatShortDateId();
+
+  const dpPayments = student.payments.filter(
+    (p) => p.status === 'dp_terbayar' && Number(p.remainingBalance) > 0
+  );
+  const currentPkg = student.user.activePackage || {
+    tierCode: tier.code,
+    durationCode: dur.code,
+    durationMonths: dur.months,
+    sessionsPerMonth: tier.sessionsPerMonth,
+    minutesPerSession: tier.minutesPerSession,
+    pricePerMonth: tier.pricePerMonth,
+    totalSessions: tier.sessionsPerMonth * dur.months,
+    completedSessions: 0,
+    startDate: todayLabel,
+    endDate: '-',
+    status: 'aktif',
+    billingStatus: 'dp_terbayar',
+    pendingRequest: null,
+  };
+
+  let remainingBalance = 0;
+  if (actionType === 'pelunasan' && dpPayments.length > 0) {
+    const prevRem = Number(dpPayments[0].remainingBalance) || 0;
+    remainingBalance = Math.max(0, prevRem - numericAmount);
+  } else {
+    remainingBalance = markLunas && paymentScheme === 'lunas' ? 0 : Math.max(0, totalPackageAmount - numericAmount);
+  }
+
+  const finalStatus = remainingBalance === 0 ? 'lunas' : 'dp_terbayar';
+  const paymentDoc = {
+    id: `pay-${Date.now()}`,
+    invoiceNo: generateInvoiceNumber(),
+    actionType,
+    packageTier: tier.code,
+    durationCode: dur.code,
+    durationMonths: dur.months,
+    paymentScheme: actionType === 'pelunasan' ? 'pelunasan' : paymentScheme,
+    totalPackageAmount:
+      actionType === 'pelunasan' && dpPayments.length > 0
+        ? dpPayments[0].totalPackageAmount
+        : totalPackageAmount,
+    amount: numericAmount,
+    remainingBalance,
+    method: method || 'Transfer Bank BCA',
+    status: finalStatus,
+    paidAtLabel: todayLabel,
+    dueDateLabel: todayLabel,
+    note: note || `Dicatat Admin (${tier.name} • ${dur.shortName}) — ${formatIDR(numericAmount)}`,
+    createdAtMs: Date.now(),
+  };
+
+  let nextPackage = {
+    ...currentPkg,
+    billingStatus: finalStatus,
+    pendingRequest: null,
+  };
+
+  if (actionType === 'perpanjang') {
+    nextPackage = {
+      ...nextPackage,
+      durationCode: dur.code,
+      durationMonths: (Number(currentPkg.durationMonths) || 0) + dur.months,
+      totalSessions: (Number(currentPkg.totalSessions) || 0) + tier.sessionsPerMonth * dur.months,
+    };
+  } else if (actionType === 'ganti_paket') {
+    nextPackage = {
+      ...nextPackage,
+      tierCode: tier.code,
+      durationCode: dur.code,
+      durationMonths: dur.months,
+      sessionsPerMonth: tier.sessionsPerMonth,
+      minutesPerSession: tier.minutesPerSession,
+      pricePerMonth: tier.pricePerMonth,
+      totalSessions: tier.sessionsPerMonth * dur.months,
+      completedSessions: 0,
+    };
+  }
+
+  for (const acc of student.uids) {
+    batch.update(doc(db, 'users', acc.uid), {
+      activePackage: nextPackage,
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'users', acc.uid, 'payments', paymentDoc.id), {
+      ...paymentDoc,
+      updatedAt: serverTimestamp(),
+    });
+    if (finalStatus === 'lunas') {
+      for (const dp of dpPayments) {
+        batch.update(doc(db, 'users', acc.uid, 'payments', dp.id), {
+          status: 'lunas',
+          remainingBalance: 0,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+  }
+
+  await batch.commit();
+}
+
+export async function adminResolveReschedule(student, schedule, decision = 'approve') {
+  const batch = writeBatch(db);
+  const info = schedule.rescheduleInfo;
+
+  const updates =
+    decision === 'approve' && info
+      ? {
+          dateLabel: info.newDate,
+          shortTime: info.newSlot,
+          time: info.newSlot,
+          status: 'terjadwal',
+          rescheduleInfo: null,
+          updatedAt: serverTimestamp(),
+        }
+      : {
+          status: 'terjadwal',
+          rescheduleInfo: null,
+          updatedAt: serverTimestamp(),
+        };
+
+  for (const acc of student.uids) {
+    batch.set(
+      doc(db, 'users', acc.uid, 'schedules', schedule.id),
+      { ...schedule, ...updates },
+      { merge: true }
+    );
+  }
+  await batch.commit();
+}
+
+export async function adminToggleScheduleComplete(student, schedule) {
+  const batch = writeBatch(db);
+  const nextStatus = schedule.status === 'selesai' ? 'terjadwal' : 'selesai';
+
+  const completedCount = student.schedules.filter((s) =>
+    s.id === schedule.id ? nextStatus === 'selesai' : s.status === 'selesai'
+  ).length;
+
+  const nextPkg = student.user.activePackage
+    ? {
+        ...student.user.activePackage,
+        completedSessions: completedCount,
+      }
+    : null;
+
+  for (const acc of student.uids) {
+    batch.set(
+      doc(db, 'users', acc.uid, 'schedules', schedule.id),
+      { ...schedule, status: nextStatus, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    if (nextPkg) {
+      batch.update(doc(db, 'users', acc.uid), {
+        activePackage: nextPkg,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  }
+  await batch.commit();
+}
+
+export async function adminUpdateModuleProgress(student, mod, { status, progress }) {
+  const batch = writeBatch(db);
+  const cleanProgress = Math.max(0, Math.min(100, Number(progress) || 0));
+  const completedModulesCount = student.modules.filter((m) =>
+    m.id === mod.id ? status === 'selesai' : m.status === 'selesai'
+  ).length;
+
+  for (const acc of student.uids) {
+    batch.set(
+      doc(db, 'users', acc.uid, 'modules', mod.id),
+      { ...mod, status, progress: cleanProgress, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    batch.update(doc(db, 'users', acc.uid), {
+      stats: {
+        ...(student.user.stats || {}),
+        completedModules: completedModulesCount,
+      },
+      updatedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
+}
+
+export async function adminGradeTask(student, task, { score, feedback }) {
+  const batch = writeBatch(db);
+  const numScore = Math.max(0, Math.min(100, Number(score) || 0));
+
+  const gradedTasks = student.tasks.map((t) =>
+    t.id === task.id ? { ...t, status: 'dinilai', score: numScore } : t
+  );
+  const scoredOnly = gradedTasks.filter((t) => typeof t.score === 'number' && t.status === 'dinilai');
+  const avgScore =
+    scoredOnly.length > 0
+      ? Math.round(scoredOnly.reduce((sum, t) => sum + t.score, 0) / scoredOnly.length)
+      : 0;
+
+  for (const acc of student.uids) {
+    batch.set(
+      doc(db, 'users', acc.uid, 'tasks', task.id),
+      {
+        ...task,
+        status: 'dinilai',
+        score: numScore,
+        feedback: feedback || '',
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    batch.update(doc(db, 'users', acc.uid), {
+      stats: {
+        ...(student.user.stats || {}),
+        averageScore: avgScore,
+      },
+      updatedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
+}
+
+export async function adminCreateTask(student, { title, moduleTitle, due, instructions }) {
+  const batch = writeBatch(db);
+  const newTask = {
+    id: `task-${Date.now()}`,
+    title,
+    module: moduleTitle,
+    due: due || 'Pekan ini',
+    status: 'belum_dikirim',
+    score: null,
+    feedback: null,
+    instructions: instructions || '',
+    submittedAnswer: null,
+    fileName: null,
+  };
+
+  for (const acc of student.uids) {
+    batch.set(doc(db, 'users', acc.uid, 'tasks', newTask.id), {
+      ...newTask,
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'users', acc.uid), {
+      stats: {
+        ...(student.user.stats || {}),
+        tasksTotal: (Number(student.user.stats?.tasksTotal) || 0) + 1,
+      },
+      updatedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
+}
+
+export async function adminCreateStudentAccount({
+  name,
+  phone,
+  password,
+  guardianName,
+  guardianPhone,
+  level,
+  levelTitle,
+  location,
+  teacherName,
+  tierCode,
+  durationCode,
+  paidAmount,
+  method,
+}) {
+  const apiKey = app.options.apiKey;
+  const normalizedPhone = normalizePhone(phone);
+  const authEmail = toFirebaseAuthEmail(normalizedPhone);
+
+  const res = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: authEmail,
+        password,
+        returnSecureToken: false,
+      }),
+    }
+  );
+  const data = await res.json();
+  if (!res.ok) {
+    const errMsg = data?.error?.message || 'Gagal membuat akun Firebase Auth.';
+    throw new Error(errMsg);
+  }
+
+  const newUid = data.localId;
+  const tier = PACKAGE_TIERS[tierCode] || PACKAGE_TIERS.GROW;
+  const dur = DURATION_PACKAGES[durationCode] || DURATION_PACKAGES.FOUNDATION;
+  const totalPackageAmount = tier.pricePerMonth * dur.months;
+  const numericPaid = Math.max(0, Number(paidAmount) || 0);
+  const remainingBalance = Math.max(0, totalPackageAmount - numericPaid);
+  const billingStatus = remainingBalance === 0 ? 'lunas' : numericPaid > 0 ? 'dp_terbayar' : 'belum_bayar';
+  const todayLabel = formatShortDateId();
+  const studentCode = `KAV-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users', newUid), {
+    id: studentCode,
+    name,
+    role: 'siswa',
+    level: level || 'Level A1',
+    levelTitle: levelTitle || `${dur.focus} (${dur.months} Bulan)`,
+    guardianName: guardianName || 'Wali Murid',
+    teacherName: teacherName || 'Kak Fatih',
+    location: location || 'Pandeglang, Banten',
+    streakDays: 1,
+    stats: {
+      attendance: 100,
+      completedModules: 0,
+      totalHours: 0,
+      tasksCompleted: 0,
+      tasksTotal: 0,
+      averageScore: 0,
+    },
+    adminWhatsApp: '6289506100075',
+    email: authEmail,
+    phone: normalizedPhone,
+    guardianPhone: normalizePhone(guardianPhone) || normalizedPhone,
+    joinDate: todayLabel,
+    activePackage: {
+      tierCode: tier.code,
+      durationCode: dur.code,
+      durationMonths: dur.months,
+      sessionsPerMonth: tier.sessionsPerMonth,
+      minutesPerSession: tier.minutesPerSession,
+      pricePerMonth: tier.pricePerMonth,
+      totalSessions: tier.sessionsPerMonth * dur.months,
+      completedSessions: 0,
+      startDate: todayLabel,
+      endDate: '-',
+      status: 'aktif',
+      billingStatus,
+      pendingRequest: null,
+    },
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  if (numericPaid > 0) {
+    const payId = `pay-${Date.now()}`;
+    batch.set(doc(db, 'users', newUid, 'payments', payId), {
+      id: payId,
+      invoiceNo: generateInvoiceNumber(),
+      actionType: 'pendaftaran',
+      packageTier: tier.code,
+      durationCode: dur.code,
+      durationMonths: dur.months,
+      paymentScheme: remainingBalance === 0 ? 'lunas' : 'dp_30',
+      totalPackageAmount,
+      amount: numericPaid,
+      remainingBalance,
+      method: method || 'Transfer Bank BCA',
+      status: remainingBalance === 0 ? 'lunas' : 'dp_terbayar',
+      paidAtLabel: todayLabel,
+      dueDateLabel: todayLabel,
+      note: `Pendaftaran Siswa Baru (${tier.name} • ${dur.shortName})`,
+      createdAtMs: Date.now(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  await batch.commit();
+  return { uid: newUid, studentCode, authEmail };
+}

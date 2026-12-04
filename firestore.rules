@@ -117,6 +117,12 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isAuthenticated() &&
+        request.auth.uid == 'WBcitYhbXNhGaV93nelOaWmA0WL2' &&
+        request.auth.token.email == 'admin@kavio.id';
+    }
+
     function hasRequiredFields(data, fields) {
       return data.keys().hasAll(fields);
     }
@@ -395,50 +401,52 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // Portal user profile & stats (contains PII: strictly owner-only)
+    // Portal user profile & stats (contains PII: strictly owner-only, plus verified admin)
     match /users/{userId} {
-      allow read, delete: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidUser(request.resource.data);
-      allow update: if isOwner(userId) &&
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if (isOwner(userId) && isValidUser(request.resource.data)) || isAdmin();
+      allow update: if (isOwner(userId) &&
         isValidUser(request.resource.data) &&
         isImmutableIfPresent('id') &&
-        isImmutableIfPresent('createdAt');
+        isImmutableIfPresent('createdAt')) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
 
       // Learning modules & progress for that user
       match /modules/{moduleId} {
-        allow read, delete: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidModule(request.resource.data);
-        allow update: if isOwner(userId) &&
+        allow read, delete: if isOwner(userId) || isAdmin();
+        allow create: if (isOwner(userId) && isValidModule(request.resource.data)) || isAdmin();
+        allow update: if (isOwner(userId) &&
           isValidModule(request.resource.data) &&
-          isImmutableIfPresent('id');
+          isImmutableIfPresent('id')) || isAdmin();
       }
 
       // Daily tasks & submissions for that user
       match /tasks/{taskId} {
-        allow read, delete: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidTask(request.resource.data);
-        allow update: if isOwner(userId) &&
+        allow read, delete: if isOwner(userId) || isAdmin();
+        allow create: if (isOwner(userId) && isValidTask(request.resource.data)) || isAdmin();
+        allow update: if (isOwner(userId) &&
           isValidTask(request.resource.data) &&
-          isImmutableIfPresent('id');
+          isImmutableIfPresent('id')) || isAdmin();
       }
 
       // Tutoring session schedules & reschedule requests for that user
       match /schedules/{scheduleId} {
-        allow read, delete: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidSchedule(request.resource.data);
-        allow update: if isOwner(userId) &&
+        allow read, delete: if isOwner(userId) || isAdmin();
+        allow create: if (isOwner(userId) && isValidSchedule(request.resource.data)) || isAdmin();
+        allow update: if (isOwner(userId) &&
           isValidSchedule(request.resource.data) &&
-          isImmutableIfPresent('id');
+          isImmutableIfPresent('id')) || isAdmin();
       }
 
-      // Payment history & invoices for that user (audit records cannot be deleted)
+      // Payment history & invoices for that user (students/parents cannot delete audit records)
       match /payments/{paymentId} {
-        allow read: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidPayment(request.resource.data);
-        allow update: if isOwner(userId) &&
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if (isOwner(userId) && isValidPayment(request.resource.data)) || isAdmin();
+        allow update: if (isOwner(userId) &&
           isValidPayment(request.resource.data) &&
-          isImmutableIfPresent('id');
-        allow delete: if false;
+          isImmutableIfPresent('id')) || isAdmin();
+        allow delete: if isAdmin();
       }
     }
 

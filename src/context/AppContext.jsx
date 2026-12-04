@@ -17,6 +17,7 @@ import {
   isAleshaAccount,
   backfillMissingAleshaRoadmap,
 } from '../lib/portalService';
+import { isAdminEmail } from '../lib/adminService';
 import { computePackageQuote, formatIDR } from '../data/packageCatalog';
 import { isPhoneInput, toFirebaseAuthEmail } from '../lib/phoneAuth';
 import {
@@ -90,6 +91,10 @@ export function AppProvider({ children }) {
 
       if (fbUser) {
         setIsAuthenticated(true);
+        if (isAdminEmail(fbUser.email || '')) {
+          setRole('admin');
+          return;
+        }
         if (isAleshaAccount(fbUser.email || '')) {
           backfillMissingAleshaRoadmap(fbUser.uid).catch((err) => {
             console.warn('Alesha roadmap backfill skipped:', err?.message || err);
@@ -137,6 +142,13 @@ export function AppProvider({ children }) {
         userCred = await signInWithEmailAndPassword(auth, authEmail, password);
 
         const uid = userCred.user.uid;
+        if (isAdminEmail(authIdentifier)) {
+          setRole('admin');
+          setIsAuthenticated(true);
+          showToast('Selamat datang di KAVIO Admin Desktop!', 'success');
+          return true;
+        }
+
         const useAlesha = isAleshaAccount(authIdentifier);
         const activeBaseUser = useAlesha ? aleshaUser : mockUser;
 
@@ -421,6 +433,7 @@ export function AppProvider({ children }) {
         authReady,
         firebaseUser,
         isAuthenticated,
+        isAdmin: isAdminEmail(firebaseUser?.email || ''),
         role,
         setRole,
         user,

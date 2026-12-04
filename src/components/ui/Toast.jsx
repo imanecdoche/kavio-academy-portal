@@ -6,7 +6,7 @@ export default function Toast() {
   const { toast, dismissToast } = useApp();
 
   return (
-    <div className="pointer-events-none absolute top-3 left-3 right-3 z-[60] flex justify-center">
+    <div className="pointer-events-none fixed top-3 inset-x-3 mx-auto max-w-md z-[60] flex justify-center">
       <AnimatePresence>
         {toast && (
           <motion.div

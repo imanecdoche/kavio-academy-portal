@@ -32,7 +32,9 @@ export default function Login() {
       isDemo: false,
     });
     setIsSubmitting(false);
-    if (ok) navigate('/');
+    if (ok) {
+      navigate(identifier.trim().toLowerCase() === 'admin@kavio.id' ? '/admin' : '/');
+    }
   };
 
   return (
