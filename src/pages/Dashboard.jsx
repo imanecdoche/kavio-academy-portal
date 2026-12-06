@@ -277,7 +277,7 @@ export default function Dashboard() {
 
       {/* Paket Belajar Aktif (Terkunci / Dalam Perbaikan) */}
       <section className="relative rounded-3xl bg-white p-4 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.08)] overflow-hidden">
-        <div className="space-y-3 pointer-events-none select-none opacity-65" aria-hidden="true">
+        <div className="space-y-3 pointer-events-none select-none" aria-hidden="true">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#0F294A] flex items-center justify-center shrink-0">
@@ -338,11 +338,9 @@ export default function Dashboard() {
           type="button"
           onClick={() => setMaintenanceDialogOpen(true)}
           aria-label="Fitur sedang dalam perbaikan"
-          className="absolute inset-0 z-10 bg-slate-900/45 backdrop-blur-[1.5px] flex items-center justify-center cursor-pointer transition hover:bg-slate-900/50 active:bg-slate-900/55"
+          className="absolute inset-0 z-10 bg-slate-900/50 flex items-center justify-center cursor-pointer transition hover:bg-slate-900/55 active:bg-slate-900/60"
         >
-          <span className="w-12 h-12 rounded-2xl bg-slate-950/75 text-white shadow-lg flex items-center justify-center">
-            <Lock size={22} strokeWidth={2.2} />
-          </span>
+          <Lock size={28} strokeWidth={2.2} className="text-white" />
         </button>
       </section>
 
@@ -396,7 +394,7 @@ export default function Dashboard() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setMaintenanceDialogOpen(false)}
-                className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+                className="absolute inset-0 bg-slate-900/50"
               />
               <motion.div
                 role="dialog"
