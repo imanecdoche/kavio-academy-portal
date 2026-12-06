@@ -31,7 +31,7 @@ export function getFirebaseAdmin() {
   }
   return {
     adminAuth: getAuth(),
-    adminDb: getFirestore(),
+    adminDb: getFirestore('default'),
   };
 }
 
