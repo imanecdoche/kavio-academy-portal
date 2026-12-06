@@ -20,6 +20,8 @@ import {
   ClipboardCheckIcon,
   CalendarIcon,
   LockIcon,
+  BellIcon,
+  XIcon,
 } from '../components/icons';
 
 const quickMenus = [
@@ -32,12 +34,24 @@ const quickMenus = [
 ];
 
 export default function Dashboard() {
-  const { user, role, schedules, lockScroll, unlockScroll } = useApp();
+  const {
+    user,
+    role,
+    schedules,
+    lockScroll,
+    unlockScroll,
+    pushSupported,
+    pushEnabled,
+    pushPermission,
+    pushBusy,
+    enablePushNotifications,
+  } = useApp();
   const navigate = useNavigate();
 
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [raportOpen, setRaportOpen] = useState(false);
   const [maintenanceDialogOpen, setMaintenanceDialogOpen] = useState(false);
+  const [pushBannerDismissed, setPushBannerDismissed] = useState(false);
 
   useEffect(() => {
     if (!maintenanceDialogOpen) return;
@@ -149,6 +163,41 @@ export default function Dashboard() {
           {user.streakDays} Hari Aktif
         </span>
       </div>
+
+      {/* Push Notification Opt-In Banner */}
+      {pushSupported && !pushEnabled && pushPermission !== 'denied' && !pushBannerDismissed && (
+        <div className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 flex items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <BellIcon size={18} className="text-[#1D4ED8] shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-[13px] font-bold text-[#111827] leading-5">
+                Aktifkan Pengingat &amp; Notifikasi
+              </p>
+              <p className="text-[11.5px] text-[#4B5563] leading-4 mt-0.5">
+                Terima info nilai tugas, status reschedule, dan pengingat 5 jam sebelum sesi.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={enablePushNotifications}
+              className="h-9 px-3 rounded-xl bg-[#0F294A] hover:bg-[#111827] disabled:opacity-50 text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+            >
+              {pushBusy ? 'Memproses...' : 'Aktifkan'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPushBannerDismissed(true)}
+              aria-label="Tutup ajakan notifikasi"
+              className="w-8 h-9 rounded-xl text-[#6B7280] hover:bg-[#EFECE6] flex items-center justify-center cursor-pointer"
+            >
+              <XIcon size={14} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Primary Session Focus Card */}
       {todaySession && (

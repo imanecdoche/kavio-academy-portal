@@ -14,6 +14,7 @@ import {
 import { toFirebaseAuthEmail, normalizePhone } from './phoneAuth';
 import { aleshaUser, aleshaPayments } from '../data/aleshaData';
 import { backfillMissingAleshaRoadmap } from './portalService';
+import { sendPushNotificationEvent } from './pushClient';
 import {
   parseIndonesianDateToKey,
   formatSessionSequenceTitle,
@@ -464,6 +465,17 @@ export async function adminResolveReschedule(student, schedule, decision = 'appr
     });
   }
   await batch.commit();
+
+  sendPushNotificationEvent({
+    eventType: 'reschedule_resolved',
+    targetUids: student.uids.map((a) => a.uid),
+    data: {
+      decision,
+      scheduleId: schedule.id,
+      sessionTitle: seqTitle,
+      message: notifDoc.message,
+    },
+  });
 }
 
 export async function adminToggleScheduleComplete(student, schedule) {
@@ -555,6 +567,17 @@ export async function adminGradeTask(student, task, { score, feedback }) {
     });
   }
   await batch.commit();
+
+  sendPushNotificationEvent({
+    eventType: 'task_graded',
+    targetUids: student.uids.map((a) => a.uid),
+    data: {
+      taskId: task.id,
+      taskTitle: task.title,
+      score: numScore,
+      feedback: feedback || '',
+    },
+  });
 }
 
 export async function adminCreateTask(student, { title, moduleTitle, due, instructions }) {
@@ -586,6 +609,16 @@ export async function adminCreateTask(student, { title, moduleTitle, due, instru
     });
   }
   await batch.commit();
+
+  sendPushNotificationEvent({
+    eventType: 'task_created',
+    targetUids: student.uids.map((a) => a.uid),
+    data: {
+      taskId: newTask.id,
+      taskTitle: newTask.title,
+      due: newTask.due,
+    },
+  });
 }
 
 export async function adminCreateStudentAccount({

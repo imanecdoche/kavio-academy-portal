@@ -24,6 +24,14 @@ import { computePackageQuote, formatIDR } from '../data/packageCatalog';
 import { formatSessionSequenceTitle } from '../lib/scheduleUtils';
 import { isPhoneInput, toFirebaseAuthEmail } from '../lib/phoneAuth';
 import {
+  isPushSupported,
+  getNotificationPermission,
+  getCurrentPushSubscription,
+  subscribeUserToPush,
+  unsubscribeUserFromPush,
+  sendPushNotificationEvent,
+} from '../lib/pushClient';
+import {
   mockUser,
   initialModules,
   initialTasks,
@@ -56,7 +64,66 @@ export function AppProvider({ children }) {
   const [toast, setToast] = useState(null);
   const [modalLockCount, setModalLockCount] = useState(0);
   const [showLoginPromoSplash, setShowLoginPromoSplash] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushPermission, setPushPermission] = useState(() => getNotificationPermission());
+  const [pushBusy, setPushBusy] = useState(false);
   const toastTimerRef = useRef(null);
+
+  const pushSupported = isPushSupported();
+
+  useEffect(() => {
+    if (!firebaseUser) {
+      setPushEnabled(false);
+      return;
+    }
+    setPushPermission(getNotificationPermission());
+    getCurrentPushSubscription()
+      .then((sub) => setPushEnabled(Boolean(sub)))
+      .catch(() => setPushEnabled(false));
+  }, [firebaseUser]);
+
+  const enablePushNotifications = useCallback(async () => {
+    if (!firebaseUser || pushBusy) return false;
+    setPushBusy(true);
+    try {
+      const effectiveRole = isAdminEmail(firebaseUser.email || '') ? 'admin' : role;
+      await subscribeUserToPush(firebaseUser.uid, effectiveRole);
+      setPushEnabled(true);
+      setPushPermission(getNotificationPermission());
+      showToast('Notifikasi push berhasil diaktifkan pada perangkat ini.', 'success');
+      return true;
+    } catch (err) {
+      setPushPermission(getNotificationPermission());
+      showToast(err?.message || 'Gagal mengaktifkan notifikasi push.', 'info');
+      return false;
+    } finally {
+      setPushBusy(false);
+    }
+  }, [firebaseUser, pushBusy, role, showToast]);
+
+  const disablePushNotifications = useCallback(async () => {
+    if (!firebaseUser || pushBusy) return;
+    setPushBusy(true);
+    try {
+      await unsubscribeUserFromPush(firebaseUser.uid);
+      setPushEnabled(false);
+      setPushPermission(getNotificationPermission());
+      showToast('Notifikasi push dinonaktifkan untuk perangkat ini.', 'info');
+    } catch (err) {
+      showToast(err?.message || 'Gagal menonaktifkan notifikasi push.', 'info');
+    } finally {
+      setPushBusy(false);
+    }
+  }, [firebaseUser, pushBusy, showToast]);
+
+  const sendTestPushNotification = useCallback(async () => {
+    if (!firebaseUser) return;
+    await sendPushNotificationEvent({
+      eventType: 'test_push',
+      data: { url: isAdminEmail(firebaseUser.email || '') ? '/admin' : '/' },
+    });
+    showToast('Sinyal uji notifikasi push dikirim.', 'info');
+  }, [firebaseUser, showToast]);
 
   const dismissLoginPromoSplash = useCallback(() => {
     setShowLoginPromoSplash(false);
@@ -290,6 +357,15 @@ export function AppProvider({ children }) {
           nextCompleted,
           user.stats
         ).catch((err) => console.warn('Firestore submitTask error:', err));
+
+        sendPushNotificationEvent({
+          eventType: 'task_submitted',
+          data: {
+            studentName: user.name,
+            taskId,
+            taskTitle: targetTask?.title || 'Tugas Harian',
+          },
+        });
       }
 
       showToast('Tugas berhasil dikirim ke Kak Argon!', 'success');
@@ -344,6 +420,17 @@ export function AppProvider({ children }) {
           { newDate, newSlot, reason },
           notificationDoc
         ).catch((err) => console.warn('Firestore reschedule error:', err));
+
+        sendPushNotificationEvent({
+          eventType: 'reschedule_requested',
+          data: {
+            studentName: user.name,
+            scheduleId: sessionId,
+            sessionTitle: seqTitle,
+            newDate,
+            newSlot,
+          },
+        });
       }
 
       showToast('Permintaan reschedule dikirim ke Admin & Kak Argon.', 'success');
@@ -521,6 +608,15 @@ export function AppProvider({ children }) {
           nextActivePackage,
           newPayment,
         }).catch((err) => console.warn('Firestore submitPackageAction error:', err));
+
+        sendPushNotificationEvent({
+          eventType: 'payment_submitted',
+          data: {
+            studentName: user.name,
+            invoiceNo,
+            amountLabel: formatIDR(amount),
+          },
+        });
       }
 
       showToast(`${actionLabel} tercatat (${invoiceNo}). Konfirmasi ke Admin untuk verifikasi.`, 'success');
@@ -553,6 +649,13 @@ export function AppProvider({ children }) {
         showLoginPromoSplash,
         dismissLoginPromoSplash,
         refreshPortalData,
+        pushSupported,
+        pushEnabled,
+        pushPermission,
+        pushBusy,
+        enablePushNotifications,
+        disablePushNotifications,
+        sendTestPushNotification,
         login,
         logout,
         submitTask,

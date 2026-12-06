@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kavio-portal-v2';
+const CACHE_NAME = 'kavio-portal-v3';
 const APP_SHELL_URLS = [
   '/',
   '/index.html',
@@ -27,14 +27,68 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'KAVIO Academy',
+    body: 'Ada pembaruan baru di portal Anda.',
+    url: '/',
+    tag: 'kavio-general',
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: payload.icon || '/icons/icon-192.png',
+      badge: payload.badge || '/icons/icon-192.png',
+      tag: payload.tag || 'kavio-general',
+      data: { url: payload.url || '/' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetPath = event.notification?.data?.url || '/';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      const targetUrl = new URL(targetPath, self.location.origin).href;
+      for (const client of clientList) {
+        if ('focus' in client) {
+          if (client.url === targetUrl) {
+            return client.focus();
+          }
+          if (client.url.startsWith(self.location.origin) && 'navigate' in client) {
+            return client.navigate(targetUrl).then((c) => (c ? c.focus() : null));
+          }
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return null;
+    })
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Skip cross-origin (Firebase/Google APIs) and localhost dev HMR requests
+  // Skip cross-origin (Firebase/Google APIs), /api/* calls, and localhost dev HMR requests
   if (
     url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
     url.hostname === 'localhost' ||
     url.hostname === '127.0.0.1'
   ) {

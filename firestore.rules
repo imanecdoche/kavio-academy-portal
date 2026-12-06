@@ -366,7 +366,7 @@ service cloud.firestore {
       return hasOnlyAllowedFields(data, [
           'id', 'dateKey', 'dateLabel', 'time', 'shortTime', 'location',
           'title', 'topic', 'teacher', 'status', 'isToday',
-          'rescheduleInfo', 'updatedAt'
+          'rescheduleInfo', 'reminded5h', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['dateKey', 'dateLabel', 'time', 'title', 'status']) &&
         isValidOptionalString(data, 'id', 1, 64) &&
@@ -380,6 +380,7 @@ service cloud.firestore {
         isValidOptionalString(data, 'teacher', 1, 100) &&
         data.status in ['terjadwal', 'menunggu_konfirmasi', 'selesai'] &&
         (!('isToday' in data) || data.isToday is bool) &&
+        (!('reminded5h' in data) || data.reminded5h is bool) &&
         (!('rescheduleInfo' in data) || data.rescheduleInfo == null ||
           isValidRescheduleInfo(data.rescheduleInfo)) &&
         isValidOptionalTimestamp(data, 'updatedAt');
@@ -451,6 +452,24 @@ service cloud.firestore {
         isValidOptionalTimestamp(data, 'updatedAt');
     }
 
+    function isValidPushSubscription(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'endpoint', 'keys', 'role', 'userAgent',
+          'createdAtMs', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['endpoint', 'keys']) &&
+        validStringLength(data, 'endpoint', 10, 2000) &&
+        data.keys is map &&
+        hasOnlyAllowedFields(data.keys, ['p256dh', 'auth']) &&
+        hasRequiredFields(data.keys, ['p256dh', 'auth']) &&
+        isValidOptionalString(data, 'id', 1, 200) &&
+        isValidOptionalString(data, 'role', 1, 20) &&
+        isValidOptionalString(data, 'userAgent', 0, 300) &&
+        (!('createdAtMs' in data) ||
+          (data.createdAtMs is number && data.createdAtMs >= 0)) &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -511,6 +530,12 @@ service cloud.firestore {
           isValidNotification(request.resource.data) &&
           isImmutableIfPresent('id')) || isAdmin();
         allow delete: if isAdmin();
+      }
+
+      // Web Push subscriptions for that user
+      match /pushSubscriptions/{subId} {
+        allow read, delete: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) && isValidPushSubscription(request.resource.data)) || isAdmin();
       }
     }
 

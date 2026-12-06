@@ -13,10 +13,23 @@ import {
   UsersIcon,
   SettingsIcon,
   ChevronRightIcon,
+  BellIcon,
 } from '../components/icons';
 
 export default function Profile() {
-  const { user, role, schedules, logout, showToast } = useApp();
+  const {
+    user,
+    role,
+    schedules,
+    logout,
+    showToast,
+    pushSupported,
+    pushEnabled,
+    pushPermission,
+    pushBusy,
+    enablePushNotifications,
+    disablePushNotifications,
+  } = useApp();
   const navigate = useNavigate();
 
   const [raportOpen, setRaportOpen] = useState(false);
@@ -150,6 +163,45 @@ export default function Profile() {
               Lainnya
             </h3>
             <div className="rounded-2xl bg-white border border-[#E5E1D8] divide-y divide-[#E5E1D8] overflow-hidden">
+              {pushSupported && (
+                <button
+                  type="button"
+                  disabled={pushBusy}
+                  onClick={() =>
+                    pushEnabled ? disablePushNotifications() : enablePushNotifications()
+                  }
+                  className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-[#F7F6F2] transition-colors text-left cursor-pointer disabled:opacity-60"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <BellIcon
+                      size={18}
+                      active={pushEnabled}
+                      className={pushEnabled ? 'text-[#0F766E] shrink-0' : 'text-[#0F294A] shrink-0'}
+                    />
+                    <span className="text-[13.5px] font-semibold text-[#111827] truncate">
+                      Notifikasi Push
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[11.5px] font-semibold whitespace-nowrap shrink-0 ${
+                      pushEnabled
+                        ? 'text-[#0F766E]'
+                        : pushPermission === 'denied'
+                        ? 'text-[#B91C1C]'
+                        : 'text-[#6B7280]'
+                    }`}
+                  >
+                    {pushBusy
+                      ? 'Memproses...'
+                      : pushEnabled
+                      ? 'Aktif'
+                      : pushPermission === 'denied'
+                      ? 'Diblokir Browser'
+                      : 'Nonaktif'}
+                  </span>
+                </button>
+              )}
+
               <a
                 href={`https://wa.me/${user.adminWhatsApp}`}
                 target="_blank"
