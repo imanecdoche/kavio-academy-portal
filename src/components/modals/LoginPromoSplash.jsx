@@ -7,6 +7,10 @@ import WhatsAppIcon from '../ui/WhatsAppIcon';
 import { CheckIcon, XIcon } from '../icons';
 
 const PROMO_CODE = 'KAVIO-PLUS3';
+const COUNTDOWN_MS = 3000;
+const RING_SIZE = 36;
+const RING_RADIUS = 15;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export default function LoginPromoSplash() {
   const {
@@ -22,21 +26,41 @@ export default function LoginPromoSplash() {
   } = useApp();
 
   const [copied, setCopied] = useState(false);
+  const [remainingMs, setRemainingMs] = useState(COUNTDOWN_MS);
   const isOpen = Boolean(isAuthenticated && !isAdmin && showLoginPromoSplash);
+  const canClose = remainingMs <= 0;
 
   useEffect(() => {
     if (!isOpen) return;
     setCopied(false);
+    setRemainingMs(COUNTDOWN_MS);
+    const startAt = Date.now();
+    const timerId = window.setInterval(() => {
+      const elapsed = Date.now() - startAt;
+      const next = Math.max(0, COUNTDOWN_MS - elapsed);
+      setRemainingMs(next);
+      if (next <= 0) {
+        window.clearInterval(timerId);
+      }
+    }, 40);
+
     lockScroll();
+    return () => {
+      window.clearInterval(timerId);
+      unlockScroll();
+    };
+  }, [isOpen, lockScroll, unlockScroll]);
+
+  useEffect(() => {
+    if (!isOpen || !canClose) return;
     const handleKey = (e) => {
       if (e.key === 'Escape') dismissLoginPromoSplash();
     };
     window.addEventListener('keydown', handleKey);
     return () => {
-      unlockScroll();
       window.removeEventListener('keydown', handleKey);
     };
-  }, [isOpen, lockScroll, unlockScroll, dismissLoginPromoSplash]);
+  }, [isOpen, canClose, dismissLoginPromoSplash]);
 
   const isWali = role === 'wali';
   const studentVouchers = Array.isArray(user.vouchers) ? user.vouchers : [];
@@ -65,6 +89,10 @@ export default function LoginPromoSplash() {
     }
   };
 
+  const secondsLeft = Math.ceil(remainingMs / 1000);
+  const progressRatio = Math.max(0, Math.min(1, remainingMs / COUNTDOWN_MS));
+  const strokeDashoffset = RING_CIRCUMFERENCE * (1 - progressRatio);
+
   return createPortal(
     <AnimatePresence>
       {isOpen && (
@@ -74,7 +102,9 @@ export default function LoginPromoSplash() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            onClick={dismissLoginPromoSplash}
+            onClick={() => {
+              if (canClose) dismissLoginPromoSplash();
+            }}
             className="absolute inset-0 bg-black/60"
           />
 
@@ -98,11 +128,51 @@ export default function LoginPromoSplash() {
 
                 <button
                   type="button"
+                  disabled={!canClose}
                   onClick={dismissLoginPromoSplash}
-                  aria-label="Tutup promo"
-                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  aria-label={canClose ? 'Tutup promo' : `Tutup tersedia dalam ${secondsLeft} detik`}
+                  className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-colors shrink-0 ${
+                    canClose
+                      ? 'bg-white/10 hover:bg-white/20 text-white cursor-pointer'
+                      : 'text-white cursor-default'
+                  }`}
                 >
-                  <XIcon size={16} />
+                  {!canClose ? (
+                    <>
+                      <svg
+                        width={RING_SIZE}
+                        height={RING_SIZE}
+                        viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+                        className="-rotate-90"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          cx={RING_SIZE / 2}
+                          cy={RING_SIZE / 2}
+                          r={RING_RADIUS}
+                          fill="none"
+                          stroke="rgba(255, 255, 255, 0.18)"
+                          strokeWidth="2"
+                        />
+                        <circle
+                          cx={RING_SIZE / 2}
+                          cy={RING_SIZE / 2}
+                          r={RING_RADIUS}
+                          fill="none"
+                          stroke="#5EEAD4"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeDasharray={RING_CIRCUMFERENCE}
+                          strokeDashoffset={strokeDashoffset}
+                        />
+                      </svg>
+                      <span className="absolute text-[12px] font-bold tabular-nums leading-none">
+                        {secondsLeft}
+                      </span>
+                    </>
+                  ) : (
+                    <XIcon size={16} />
+                  )}
                 </button>
               </div>
 
@@ -185,8 +255,13 @@ export default function LoginPromoSplash() {
 
                 <button
                   type="button"
+                  disabled={!canClose}
                   onClick={dismissLoginPromoSplash}
-                  className="w-full h-10 rounded-xl bg-transparent hover:bg-[#EFECE6] text-[#4B5563] hover:text-[#111827] text-[13px] font-semibold transition-colors cursor-pointer"
+                  className={`w-full h-10 rounded-xl text-[13px] font-semibold transition-colors ${
+                    canClose
+                      ? 'bg-transparent hover:bg-[#EFECE6] text-[#4B5563] hover:text-[#111827] cursor-pointer'
+                      : 'bg-transparent text-[#9CA3AF] cursor-not-allowed'
+                  }`}
                 >
                   Nanti Saja
                 </button>
