@@ -1,10 +1,7 @@
-import { createRequire } from 'node:module';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-
-const require = createRequire(import.meta.url);
-const webpush = require('web-push');
+import { setVapidDetails, sendNotification } from 'web-push';
 
 export const ADMIN_UID = 'WBcitYhbXNhGaV93nelOaWmA0WL2';
 export const ADMIN_EMAIL = 'admin@kavio.id';
@@ -45,8 +42,8 @@ export function configureWebPush() {
   if (!publicKey || !privateKey) {
     throw new Error('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be configured.');
   }
-  webpush.setVapidDetails(subject, publicKey, privateKey);
-  return webpush;
+  setVapidDetails(subject, publicKey, privateKey);
+  return { sendNotification };
 }
 
 export async function sendPushToUserIds(adminDb, wp, userIds, payload) {
