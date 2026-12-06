@@ -12,6 +12,8 @@ import {
   formatIDR,
 } from '../data/packageCatalog';
 import { toFirebaseAuthEmail, normalizePhone } from './phoneAuth';
+import { aleshaUser, aleshaPayments } from '../data/aleshaData';
+import { backfillMissingAleshaRoadmap } from './portalService';
 import {
   parseIndonesianDateToKey,
   formatSessionSequenceTitle,
@@ -80,6 +82,30 @@ export async function fetchAllStudentRecords() {
 
   const students = [];
   for (const [studentId, accounts] of groupMap.entries()) {
+    if (studentId === 'KAV-2026-0107') {
+      for (const acc of accounts) {
+        const hasLegacyPkg =
+          acc.user.activePackage?.durationCode === 'FOUNDATION' &&
+          acc.user.activePackage?.durationMonths === 3 &&
+          acc.user.activePackage?.endDate === '06 Feb 2027' &&
+          !acc.user.activePackage?.pendingRequest &&
+          acc.payments.length <= 1;
+        if (hasLegacyPkg) {
+          acc.user = {
+            ...acc.user,
+            levelTitle: aleshaUser.levelTitle,
+            activePackage: aleshaUser.activePackage,
+          };
+          if (acc.payments[0]?.id === 'pay-a1') {
+            acc.payments = [aleshaPayments[0]];
+          }
+          backfillMissingAleshaRoadmap(acc.uid).catch((err) => {
+            console.warn('Admin Alesha package sync skipped:', err?.message || err);
+          });
+        }
+      }
+    }
+
     // Prefer 'siswa' doc as base profile, or the one with pendingRequest
     const primary =
       accounts.find((a) => a.user.role === 'siswa') || accounts[0];

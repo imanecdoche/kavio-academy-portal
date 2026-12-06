@@ -126,9 +126,11 @@ export async function backfillMissingAleshaRoadmap(uid) {
   }
 
   // Clear initial seeded tasks for Alesha if user has default mock tasks from earlier seed
+  let removedMockTasks = false;
   for (const tDoc of taskSnap.docs) {
     if (['task-01', 'task-02', 'task-03', 'task-04'].includes(tDoc.id)) {
       batch.delete(tDoc.ref);
+      removedMockTasks = true;
       hasWrites = true;
     }
   }
@@ -137,29 +139,34 @@ export async function backfillMissingAleshaRoadmap(uid) {
   const existingPayA1 = payMap.get('pay-a1');
   const needsPayA1Migration =
     existingPayA1 &&
-    existingPayA1.amount === 600000 &&
-    existingPayA1.note === 'Pembayaran Paket GROW • Foundation 3 Bulan (12 Sesi)';
+    (existingPayA1.durationCode === 'FOUNDATION' || existingPayA1.durationMonths === 3);
 
   const userData = userSnap.data();
-  const needsActivePackageFix =
-    userData &&
-    (!userData.activePackage ||
-      (needsPayA1Migration &&
-        userData.activePackage.billingStatus === 'lunas' &&
-        !userData.activePackage.pendingRequest));
+  const hasLegacy3MonthSeed =
+    userData?.activePackage &&
+    userData.activePackage.durationCode === 'FOUNDATION' &&
+    userData.activePackage.durationMonths === 3 &&
+    userData.activePackage.startDate === '14 Nov 2026' &&
+    userData.activePackage.endDate === '06 Feb 2027' &&
+    !userData.activePackage.pendingRequest &&
+    paySnap.docs.length <= 1;
+
+  const needsActivePackageFix = userData && (!userData.activePackage || hasLegacy3MonthSeed);
+  const needsLevelTitleFix =
+    userData && userData.levelTitle === 'A1 Dasar • Program 3 Bulan (Fase 1)';
   const needsVoucherBackfill = userData && !Array.isArray(userData.vouchers);
 
   if (
     userData &&
-    (userData.stats?.tasksTotal > 0 ||
-      userData.stats?.tasksCompleted > 0 ||
+    (removedMockTasks ||
       needsActivePackageFix ||
+      needsLevelTitleFix ||
       needsVoucherBackfill)
   ) {
     const userUpdates = {
       updatedAt: serverTimestamp(),
     };
-    if (userData.stats?.tasksTotal > 0 || userData.stats?.tasksCompleted > 0) {
+    if (removedMockTasks) {
       userUpdates.stats = {
         ...userData.stats,
         tasksCompleted: 0,
@@ -167,13 +174,11 @@ export async function backfillMissingAleshaRoadmap(uid) {
         averageScore: 0,
       };
     }
-    if (!userData.activePackage) {
+    if (!userData.activePackage || hasLegacy3MonthSeed) {
       userUpdates.activePackage = aleshaUser.activePackage;
-    } else if (needsActivePackageFix) {
-      userUpdates.activePackage = {
-        ...userData.activePackage,
-        billingStatus: 'dp_terbayar',
-      };
+    }
+    if (needsLevelTitleFix) {
+      userUpdates.levelTitle = aleshaUser.levelTitle;
     }
     if (needsVoucherBackfill) {
       userUpdates.vouchers = aleshaUser.vouchers;

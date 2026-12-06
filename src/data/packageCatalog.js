@@ -40,11 +40,11 @@ export const PACKAGE_TIERS = {
 export const DURATION_PACKAGES = {
   RENEWAL_1M: {
     code: 'RENEWAL_1M',
-    name: 'Perpanjang 1 Bulan',
+    name: 'Paket 1 Bulan',
     shortName: '1 Bulan',
     months: 1,
-    focus: 'Perpanjangan Fleksibel',
-    note: 'Tersedia setelah menyelesaikan minimal 3 bulan Foundation',
+    focus: 'Reguler / Fleksibel',
+    note: 'Paket 1 bulan reguler atau perpanjangan fleksibel',
   },
   FOUNDATION: {
     code: 'FOUNDATION',
