@@ -154,7 +154,10 @@ export async function backfillMissingAleshaRoadmap(uid) {
   const needsActivePackageFix = userData && (!userData.activePackage || hasLegacy3MonthSeed);
   const needsLevelTitleFix =
     userData && userData.levelTitle === 'A1 Dasar • Program 3 Bulan (Fase 1)';
-  const needsVoucherBackfill = userData && !Array.isArray(userData.vouchers);
+  const needsVoucherBackfill =
+    userData &&
+    (!Array.isArray(userData.vouchers) ||
+      userData.vouchers.some((v) => v.id === 'voucher-alesha-plus2' || v.code === 'KAVIO-PLUS2'));
 
   if (
     userData &&

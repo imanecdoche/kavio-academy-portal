@@ -38,10 +38,10 @@ export const aleshaUser = {
   },
   vouchers: [
     {
-      id: 'voucher-alesha-plus2',
-      code: 'KAVIO-PLUS2',
+      id: 'voucher-alesha-plus3',
+      code: 'KAVIO-PLUS3',
       eyebrow: 'Voucher Dimiliki',
-      title: 'Gratis 2 Sesi Tambahan',
+      title: 'Gratis 3 Sesi Tambahan',
       description: 'Dengan memperpanjang paket +2 bulan',
       note: 'Berlaku untuk perpanjangan paket belajar aktif',
     },

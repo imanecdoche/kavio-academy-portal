@@ -54,7 +54,12 @@ export function AppProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [toast, setToast] = useState(null);
   const [modalLockCount, setModalLockCount] = useState(0);
+  const [showLoginPromoSplash, setShowLoginPromoSplash] = useState(false);
   const toastTimerRef = useRef(null);
+
+  const dismissLoginPromoSplash = useCallback(() => {
+    setShowLoginPromoSplash(false);
+  }, []);
 
   const showToast = useCallback((message, type = 'success') => {
     if (toastTimerRef.current) {
@@ -96,6 +101,7 @@ export function AppProvider({ children }) {
 
       if (fbUser) {
         setIsAuthenticated(true);
+        setShowLoginPromoSplash(true);
         if (isAdminEmail(fbUser.email || '')) {
           setRole('admin');
           return;
@@ -122,6 +128,7 @@ export function AppProvider({ children }) {
         });
       } else {
         setIsAuthenticated(false);
+    setShowLoginPromoSplash(false);
       }
     });
 
@@ -152,6 +159,7 @@ export function AppProvider({ children }) {
         if (isAdminEmail(authIdentifier)) {
           setRole('admin');
           setIsAuthenticated(true);
+        setShowLoginPromoSplash(true);
           showToast('Selamat datang di KAVIO Admin Desktop!', 'success');
           return true;
         }
@@ -175,6 +183,7 @@ export function AppProvider({ children }) {
           setNotifications(initialNotifications);
         }
         setIsAuthenticated(true);
+        setShowLoginPromoSplash(true);
 
         // Seed or update role in Firestore (non-blocking if Firestore not enabled yet)
         seedUserPortalIfEmpty(uid, selectedRole, authIdentifier).catch((err) => {
@@ -210,6 +219,7 @@ export function AppProvider({ children }) {
       console.warn('Sign out warning:', err);
     }
     setIsAuthenticated(false);
+    setShowLoginPromoSplash(false);
     setUser(mockUser);
     setModules(initialModules);
     setTasks(initialTasks);
@@ -518,6 +528,8 @@ export function AppProvider({ children }) {
         isScrollLocked: modalLockCount > 0,
         lockScroll,
         unlockScroll,
+        showLoginPromoSplash,
+        dismissLoginPromoSplash,
         login,
         logout,
         submitTask,

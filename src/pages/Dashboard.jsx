@@ -88,12 +88,12 @@ export default function Dashboard() {
       ? aleshaUser.vouchers
       : [];
   const activePromo = studentVouchers[0] || {
-    id: 'promo-kavio-general',
-    code: 'KAVIO-GROW',
+    id: 'promo-kavio-plus3',
+    code: 'KAVIO-PLUS3',
     eyebrow: 'Promosi KAVIO Academy',
-    title: 'Program Perpanjangan Paket Belajar',
-    description: 'Hubungi Admin untuk penawaran dan jadwal lanjutan sesuai target belajar.',
-    note: 'Tersedia untuk seluruh siswa aktif',
+    title: 'Gratis 3 Sesi Tambahan',
+    description: 'Dengan memperpanjang paket +2 bulan',
+    note: 'Berlaku untuk perpanjangan paket belajar aktif',
   };
   const claimPromoText = `Halo Admin KAVIO Academy, saya ${
     isWali ? `${user.guardianName} (Wali ${user.name})` : user.name

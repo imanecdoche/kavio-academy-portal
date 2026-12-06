@@ -10,6 +10,7 @@ import Schedule from './pages/Schedule';
 import ScheduleNotifications from './pages/ScheduleNotifications';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/AdminDashboard';
+import LoginPromoSplash from './components/modals/LoginPromoSplash';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useApp();
@@ -91,6 +92,7 @@ export default function App() {
       <AppProvider>
         <AppShell>
           <AnimatedRoutes />
+          <LoginPromoSplash />
         </AppShell>
       </AppProvider>
     </BrowserRouter>
