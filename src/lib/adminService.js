@@ -704,3 +704,156 @@ export async function adminCreateStudentAccount({
   await batch.commit();
   return { uid: newUid, studentCode, authEmail };
 }
+
+export async function adminUpdateStudentPackage(student, updates) {
+  const batch = writeBatch(db);
+  const current = student.user.activePackage || {};
+  const tier = PACKAGE_TIERS[updates.tierCode || current.tierCode] || PACKAGE_TIERS.GROW;
+  const dur =
+    DURATION_PACKAGES[updates.durationCode || current.durationCode] || DURATION_PACKAGES.FOUNDATION;
+
+  const durationMonths = Math.max(1, Math.min(24, Number(updates.durationMonths) || dur.months || 1));
+  const sessionsPerMonth = Math.max(
+    1,
+    Math.min(30, Number(updates.sessionsPerMonth) || tier.sessionsPerMonth || 4)
+  );
+  const minutesPerSession = Math.max(
+    30,
+    Math.min(180, Number(updates.minutesPerSession) || tier.minutesPerSession || 60)
+  );
+  const pricePerMonth = Math.max(0, Number(updates.pricePerMonth ?? tier.pricePerMonth) || 0);
+  const totalSessions = Math.max(
+    1,
+    Math.min(500, Number(updates.totalSessions) || sessionsPerMonth * durationMonths)
+  );
+  const completedSessions = Math.max(
+    0,
+    Math.min(500, Number(updates.completedSessions ?? current.completedSessions) || 0)
+  );
+
+  const nextPackage = {
+    tierCode: tier.code,
+    durationCode: dur.code,
+    durationMonths,
+    sessionsPerMonth,
+    minutesPerSession,
+    pricePerMonth,
+    totalSessions,
+    completedSessions,
+    startDate: String(updates.startDate || current.startDate || formatShortDateId()).trim(),
+    endDate: String(updates.endDate || current.endDate || '-').trim(),
+    status: updates.status || current.status || 'aktif',
+    billingStatus: updates.billingStatus || current.billingStatus || 'lunas',
+    pendingRequest: updates.clearPending ? null : current.pendingRequest ?? null,
+  };
+
+  for (const acc of student.uids) {
+    batch.update(doc(db, 'users', acc.uid), {
+      activePackage: nextPackage,
+      updatedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
+}
+
+export async function adminUpdateStudentAccount(student, profileUpdates) {
+  const batch = writeBatch(db);
+  const cleanUpdates = {
+    name: String(profileUpdates.name ?? student.user.name).trim(),
+    phone: normalizePhone(profileUpdates.phone ?? student.user.phone ?? '') || String(profileUpdates.phone ?? '').trim(),
+    guardianName: String(profileUpdates.guardianName ?? student.user.guardianName ?? '').trim(),
+    guardianPhone:
+      normalizePhone(profileUpdates.guardianPhone ?? student.user.guardianPhone ?? '') ||
+      String(profileUpdates.guardianPhone ?? '').trim(),
+    level: String(profileUpdates.level ?? student.user.level ?? 'Level A1').trim(),
+    levelTitle: String(profileUpdates.levelTitle ?? student.user.levelTitle ?? '').trim(),
+    teacherName: String(profileUpdates.teacherName ?? student.user.teacherName ?? 'Kak Fatih').trim(),
+    location: String(profileUpdates.location ?? student.user.location ?? '').trim(),
+    adminWhatsApp: String(
+      profileUpdates.adminWhatsApp ?? student.user.adminWhatsApp ?? '6289506100075'
+    ).trim(),
+    updatedAt: serverTimestamp(),
+  };
+
+  for (const acc of student.uids) {
+    batch.update(doc(db, 'users', acc.uid), cleanUpdates);
+  }
+  await batch.commit();
+}
+
+export async function adminUpdateStudentVouchers(student, vouchers) {
+  const batch = writeBatch(db);
+  const cleanVouchers = (Array.isArray(vouchers) ? vouchers : []).map((v, idx) => ({
+    id: String(v.id || `voucher-${Date.now()}-${idx}`),
+    code: String(v.code || '').trim().toUpperCase(),
+    eyebrow: String(v.eyebrow || 'Voucher Dimiliki').trim(),
+    title: String(v.title || '').trim(),
+    description: String(v.description || '').trim(),
+    note: String(v.note || '').trim(),
+  }));
+
+  for (const acc of student.uids) {
+    batch.update(doc(db, 'users', acc.uid), {
+      vouchers: cleanVouchers,
+      updatedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
+}
+
+export async function adminUpdatePaymentRecord(student, payment, updates) {
+  const batch = writeBatch(db);
+  const nextAmount = Math.max(0, Number(updates.amount ?? payment.amount) || 0);
+  const nextRemaining = Math.max(0, Number(updates.remainingBalance ?? payment.remainingBalance) || 0);
+  const nextStatus = updates.status || payment.status || 'lunas';
+
+  for (const acc of student.uids) {
+    batch.set(
+      doc(db, 'users', acc.uid, 'payments', payment.id),
+      {
+        ...payment,
+        amount: nextAmount,
+        remainingBalance: nextStatus === 'lunas' ? 0 : nextRemaining,
+        method: String(updates.method || payment.method || 'Transfer Bank BCA').trim(),
+        status: nextStatus,
+        note: String(updates.note ?? payment.note ?? '').trim(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
+  await batch.commit();
+}
+
+export async function adminDeletePaymentRecord(student, payment) {
+  const batch = writeBatch(db);
+  for (const acc of student.uids) {
+    batch.delete(doc(db, 'users', acc.uid, 'payments', payment.id));
+  }
+  await batch.commit();
+}
+
+export async function adminDeleteStudentAccount(student) {
+  const subcollections = ['modules', 'tasks', 'schedules', 'payments', 'notifications'];
+  const refsToDelete = [];
+
+  for (const acc of student.uids) {
+    for (const sub of subcollections) {
+      const snap = await getDocs(collection(db, 'users', acc.uid, sub));
+      for (const d of snap.docs) {
+        refsToDelete.push(d.ref);
+      }
+    }
+    refsToDelete.push(doc(db, 'users', acc.uid));
+  }
+
+  const CHUNK_SIZE = 400;
+  for (let i = 0; i < refsToDelete.length; i += CHUNK_SIZE) {
+    const chunk = refsToDelete.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+    for (const ref of chunk) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+  }
+}

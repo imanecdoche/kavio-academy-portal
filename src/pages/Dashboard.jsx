@@ -81,12 +81,11 @@ export default function Dashboard() {
     totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
 
   const isWali = role === 'wali';
-  const studentVouchers =
-    Array.isArray(user.vouchers) && user.vouchers.length > 0
-      ? user.vouchers
-      : user.id === 'KAV-2026-0107'
-      ? aleshaUser.vouchers
-      : [];
+  const studentVouchers = Array.isArray(user.vouchers)
+    ? user.vouchers
+    : user.id === 'KAV-2026-0107'
+    ? aleshaUser.vouchers
+    : [];
   const activePromo = studentVouchers[0] || {
     id: 'promo-kavio-plus3',
     code: 'KAVIO-PLUS3',

@@ -9,6 +9,7 @@ import { auth } from '../lib/firebase';
 import {
   seedUserPortalIfEmpty,
   subscribePortalData,
+  fetchPortalSnapshot,
   syncSubmitTask,
   syncRescheduleSession,
   syncCancelReschedule,
@@ -60,6 +61,27 @@ export function AppProvider({ children }) {
   const dismissLoginPromoSplash = useCallback(() => {
     setShowLoginPromoSplash(false);
   }, []);
+
+  const refreshPortalData = useCallback(async () => {
+    if (!firebaseUser || isAdminEmail(firebaseUser.email || '')) return;
+    try {
+      if (isAleshaAccount(firebaseUser.email || '')) {
+        await backfillMissingAleshaRoadmap(firebaseUser.uid).catch(() => {});
+      }
+      const snap = await fetchPortalSnapshot(firebaseUser.uid);
+      if (snap.user) {
+        setUser(snap.user);
+        if (snap.user.role) setRole(snap.user.role);
+      }
+      if (snap.modules) setModules(snap.modules);
+      if (snap.tasks) setTasks(snap.tasks);
+      if (snap.schedules) setSchedules(snap.schedules);
+      if (snap.payments) setPayments(snap.payments);
+      if (snap.notifications) setNotifications(snap.notifications);
+    } catch (err) {
+      console.warn('Manual portal refresh warning:', err?.message || err);
+    }
+  }, [firebaseUser]);
 
   const showToast = useCallback((message, type = 'success') => {
     if (toastTimerRef.current) {
@@ -530,6 +552,7 @@ export function AppProvider({ children }) {
         unlockScroll,
         showLoginPromoSplash,
         dismissLoginPromoSplash,
+        refreshPortalData,
         login,
         logout,
         submitTask,

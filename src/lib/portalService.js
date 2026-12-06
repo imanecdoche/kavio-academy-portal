@@ -308,6 +308,34 @@ export function subscribePortalData(
   };
 }
 
+export async function fetchPortalSnapshot(uid) {
+  const [userSnap, modSnap, taskSnap, schSnap, paySnap, notifSnap] = await Promise.all([
+    getDoc(doc(db, 'users', uid)),
+    getDocs(collection(db, 'users', uid, 'modules')),
+    getDocs(collection(db, 'users', uid, 'tasks')),
+    getDocs(collection(db, 'users', uid, 'schedules')),
+    getDocs(collection(db, 'users', uid, 'payments')),
+    getDocs(collection(db, 'users', uid, 'notifications')),
+  ]);
+
+  return {
+    user: userSnap.exists() ? userSnap.data() : null,
+    modules: !modSnap.empty
+      ? modSnap.docs.map((d) => d.data()).sort((a, b) => a.id.localeCompare(b.id))
+      : null,
+    tasks: taskSnap.docs.map((d) => d.data()).sort((a, b) => b.id.localeCompare(a.id)),
+    schedules: !schSnap.empty
+      ? schSnap.docs.map((d) => d.data()).sort((a, b) => a.dateKey.localeCompare(b.dateKey))
+      : null,
+    payments: !paySnap.empty
+      ? paySnap.docs.map((d) => d.data()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))
+      : null,
+    notifications: notifSnap.docs
+      .map((d) => d.data())
+      .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)),
+  };
+}
+
 export async function syncSubmitTask(
   uid,
   taskId,

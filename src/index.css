@@ -24,6 +24,7 @@
     font-family: var(--font-sans);
     color: var(--color-on-surface);
     background-color: var(--color-neutral);
+    overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
   }
 }

@@ -27,6 +27,7 @@ rules_version = '2';
 //     (required keys: tierCode, durationCode, durationMonths, sessionsPerMonth,
 //      minutesPerSession, pricePerMonth, totalSessions, completedSessions,
 //      status, billingStatus; optional keys: startDate, endDate, pendingRequest)
+//   - vouchers: list (optional, max 50 items) - Student promo/voucher list
 //   - createdAt: timestamp (optional, immutable once set) - Creation timestamp
 //   - updatedAt: timestamp (optional) - Last update timestamp
 //
@@ -272,7 +273,7 @@ service cloud.firestore {
         isValidOptionalString(pkg, 'startDate', 1, 60) &&
         isValidOptionalString(pkg, 'endDate', 1, 60) &&
         pkg.status is string &&
-        pkg.status in ['aktif', 'menunggu_konfirmasi', 'selesai'] &&
+        pkg.status in ['aktif', 'menunggu_konfirmasi', 'selesai', 'nonaktif'] &&
         pkg.billingStatus is string &&
         pkg.billingStatus in ['lunas', 'dp_terbayar', 'menunggu_verifikasi', 'belum_bayar'] &&
         (!('pendingRequest' in pkg) || pkg.pendingRequest == null ||
@@ -284,7 +285,7 @@ service cloud.firestore {
           'id', 'name', 'role', 'level', 'levelTitle', 'guardianName',
           'teacherName', 'location', 'streakDays', 'stats', 'adminWhatsApp',
           'email', 'phone', 'guardianPhone', 'joinDate', 'activePackage',
-          'createdAt', 'updatedAt'
+          'vouchers', 'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['name', 'role']) &&
         isValidOptionalString(data, 'id', 1, 64) &&
@@ -303,6 +304,7 @@ service cloud.firestore {
         isValidOptionalString(data, 'guardianPhone', 1, 30) &&
         isValidOptionalString(data, 'joinDate', 1, 60) &&
         (!('activePackage' in data) || isValidActivePackage(data.activePackage)) &&
+        isValidOptionalList(data, 'vouchers', 50) &&
         isValidOptionalTimestamp(data, 'createdAt') &&
         isValidOptionalTimestamp(data, 'updatedAt');
     }

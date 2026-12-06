@@ -7,6 +7,10 @@ import {
   ExternalLink,
   ClipboardPlus,
   Mail,
+  Pencil,
+  Trash2,
+  Ticket,
+  Settings2,
 } from 'lucide-react';
 import logoWhite from '../assets/kavio_academy_logo_white.png';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
@@ -21,18 +25,21 @@ import {
   CheckIcon,
   XIcon,
   LockIcon,
+  UserIcon,
 } from '../components/icons';
-import { useApp } from '../context/AppContext';
 import {
   PACKAGE_TIERS,
   DURATION_PACKAGES,
   formatIDR,
 } from '../data/packageCatalog';
+import { useApp } from '../context/AppContext';
 import { getTodayDateKey, countCompletedSessions } from '../lib/scheduleUtils';
 import { isImageAttachment, openAttachmentInNewTab } from '../lib/mediaUtils';
 import {
   fetchAllStudentRecords,
   adminVerifyPayment,
+  adminDeletePaymentRecord,
+  adminDeleteStudentAccount,
   adminResolveReschedule,
   adminToggleScheduleComplete,
   adminUpdateModuleProgress,
@@ -40,12 +47,17 @@ import {
 } from '../lib/adminService';
 import {
   ManualPaymentModal,
+  EditPaymentModal,
+  ManagePackageModal,
+  EditStudentModal,
+  ManageVouchersModal,
+  DeleteConfirmModal,
   CreateStudentModal,
   CreateTaskModal,
 } from '../components/admin/AdminModals';
 
 function statusTextStyle(status) {
-  if (status === 'lunas' || status === 'selesai' || status === 'dinilai') {
+  if (status === 'lunas' || status === 'selesai' || status === 'dinilai' || status === 'aktif') {
     return 'text-[#0F766E]';
   }
   if (status === 'dp_terbayar' || status === 'menunggu_konfirmasi') {
@@ -53,6 +65,9 @@ function statusTextStyle(status) {
   }
   if (status === 'menunggu_verifikasi' || status === 'dikirim' || status === 'berlangsung') {
     return 'text-[#1D4ED8]';
+  }
+  if (status === 'nonaktif') {
+    return 'text-[#B91C1C]';
   }
   return 'text-[#6B7280]';
 }
@@ -63,6 +78,14 @@ function billingLabel(status) {
   if (status === 'menunggu_verifikasi') return 'Menunggu Verifikasi';
   if (status === 'belum_bayar') return 'Belum Bayar';
   return status || '-';
+}
+
+function packageStatusLabel(status) {
+  if (status === 'aktif') return 'Aktif';
+  if (status === 'selesai') return 'Selesai';
+  if (status === 'menunggu_konfirmasi') return 'Menunggu';
+  if (status === 'nonaktif') return 'Nonaktif';
+  return status || 'Aktif';
 }
 
 function AdminLoginScreen() {
@@ -84,11 +107,11 @@ function AdminLoginScreen() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#F7F6F2] flex items-center justify-center p-8">
-      <div className="w-full max-w-md bg-[#FFFFFF] border border-[#E5E1D8] rounded-2xl p-8 space-y-6">
+    <div className="min-h-screen w-full bg-[#F7F6F2] flex items-center justify-center p-4 sm:p-8">
+      <div className="w-full max-w-md bg-[#FFFFFF] border border-[#E5E1D8] rounded-2xl p-6 sm:p-8 space-y-6">
         <div className="flex flex-col items-center text-center">
           <img src={logoNavy} alt="KAVIO Academy" className="h-10 w-auto object-contain mb-3" />
-          <h1 className="text-[20px] font-semibold text-[#111827]">KAVIO Desktop Admin</h1>
+          <h1 className="text-[20px] font-semibold text-[#111827]">KAVIO Admin Console</h1>
           <p className="text-[13px] text-[#6B7280] mt-1">
             Panel operasional siswa, paket belajar, pembayaran &amp; jadwal
           </p>
@@ -174,14 +197,22 @@ function AdminLoginScreen() {
 export default function AdminDashboard() {
   const { isAuthenticated, isAdmin, firebaseUser, logout, showToast } = useApp();
 
-  const [tab, setTab] = useState('overview'); // 'overview' | 'students' | 'payments' | 'schedules' | 'academics'
+  const [tab, setTab] = useState('overview');
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState('semua');
   const [selectedStudentId, setSelectedStudentId] = useState(null);
+  const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
 
+  // Modals
+  const [packageModalStudent, setPackageModalStudent] = useState(null);
   const [paymentModalStudent, setPaymentModalStudent] = useState(null);
+  const [editPaymentTarget, setEditPaymentTarget] = useState(null);
+  const [editStudentTarget, setEditStudentTarget] = useState(null);
+  const [voucherModalStudent, setVoucherModalStudent] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'student' | 'payment', student, payment }
+  const [deleting, setDeleting] = useState(false);
   const [createStudentOpen, setCreateStudentOpen] = useState(false);
   const [taskModalStudent, setTaskModalStudent] = useState(null);
   const [lightboxMedia, setLightboxMedia] = useState(null);
@@ -204,7 +235,9 @@ export default function AdminDashboard() {
     try {
       const list = await fetchAllStudentRecords();
       setStudents(list);
-      setSelectedStudentId((prev) => prev || list[0]?.studentId || null);
+      setSelectedStudentId((prev) =>
+        list.some((s) => s.studentId === prev) ? prev : list[0]?.studentId || null
+      );
     } catch (err) {
       console.error('Admin load error:', err);
       showToast('Gagal memuat data Firestore: ' + (err?.message || 'Error'), 'info');
@@ -300,6 +333,26 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      if (deleteTarget.type === 'student') {
+        await adminDeleteStudentAccount(deleteTarget.student);
+        showToast(`Akun ${deleteTarget.student.user.name} dihapus dari Firestore.`, 'success');
+      } else if (deleteTarget.type === 'payment') {
+        await adminDeletePaymentRecord(deleteTarget.student, deleteTarget.payment);
+        showToast(`Transaksi ${deleteTarget.payment.invoiceNo} dihapus.`, 'success');
+      }
+      setDeleteTarget(null);
+      loadData();
+    } catch (err) {
+      showToast(err?.message || 'Gagal menghapus data.', 'info');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const handleResolveReschedule = async (student, schedule, decision) => {
     try {
       await adminResolveReschedule(student, schedule, decision);
@@ -354,23 +407,26 @@ export default function AdminDashboard() {
   };
 
   const navItems = [
-    { id: 'overview', label: 'Ringkasan', Icon: LayoutDashboardIcon },
-    { id: 'students', label: 'Siswa & Paket', Icon: UsersIcon },
+    { id: 'overview', label: 'Ringkasan', shortLabel: 'Beranda', Icon: LayoutDashboardIcon },
+    { id: 'students', label: 'Siswa & Paket', shortLabel: 'Siswa', Icon: UsersIcon },
     {
       id: 'payments',
       label: 'Pembayaran',
+      shortLabel: 'Bayar',
       Icon: CreditCardIcon,
       count: pendingPayments.length,
     },
     {
       id: 'schedules',
       label: 'Jadwal & Reschedule',
+      shortLabel: 'Jadwal',
       Icon: CalendarIcon,
       count: pendingReschedules.length,
     },
     {
       id: 'academics',
       label: 'Modul & Tugas',
+      shortLabel: 'Akademik',
       Icon: BookOpenIcon,
       count: ungradedTasks.length,
     },
@@ -392,13 +448,13 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen w-full flex bg-[#F7F6F2] text-[#111827]">
-      {/* Fixed 240px Desktop Sidebar */}
-      <aside className="w-60 bg-[#0F294A] text-white flex flex-col shrink-0 sticky top-0 h-screen">
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#F7F6F2] text-[#111827]">
+      {/* Fixed 240px Desktop Sidebar (lg and up) */}
+      <aside className="hidden lg:flex w-60 bg-[#0F294A] text-white flex-col shrink-0 sticky top-0 h-screen">
         <div className="px-6 py-6 border-b border-white/10">
           <img src={logoWhite} alt="KAVIO Academy" className="h-8 w-auto object-contain" />
           <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60 mt-3">
-            Desktop Admin Console
+            Admin Console
           </p>
         </div>
 
@@ -458,9 +514,10 @@ export default function AdminDashboard() {
         </div>
       </aside>
 
-      {/* Main Desktop Workspace */}
+      {/* Main Responsive Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 bg-[#FFFFFF] border-b border-[#E5E1D8] px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
+        {/* Desktop Header */}
+        <header className="hidden lg:flex h-16 bg-[#FFFFFF] border-b border-[#E5E1D8] px-8 items-center justify-between gap-4 sticky top-0 z-20">
           <h1 className="text-[18px] font-semibold text-[#111827] whitespace-nowrap">
             {navItems.find((n) => n.id === tab)?.label}
           </h1>
@@ -500,46 +557,115 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        <main className="p-8 max-w-[1400px] w-full mx-auto space-y-6">
+        {/* Mobile Header */}
+        <header className="lg:hidden bg-[#FFFFFF] border-b border-[#E5E1D8] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex items-center justify-between gap-2 sticky top-0 z-20">
+          <div className="flex items-center gap-2 min-w-0">
+            <img src={logoNavy} alt="KAVIO" className="h-6 w-auto object-contain shrink-0" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563] border-l border-[#E5E1D8] pl-2 truncate">
+              Admin
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={loadData}
+              aria-label="Muat ulang data"
+              className="w-9 h-9 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A] flex items-center justify-center cursor-pointer"
+            >
+              <RefreshCw size={15} strokeWidth={1.7} className={loading ? 'animate-spin' : ''} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreateStudentOpen(true)}
+              className="h-9 px-3 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <UserPlus size={14} strokeWidth={1.7} />
+              <span>Siswa</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileAccountOpen(true)}
+              aria-label="Akun Admin"
+              className="w-9 h-9 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] text-[#0F294A] flex items-center justify-center cursor-pointer"
+            >
+              <UserIcon size={16} />
+            </button>
+          </div>
+        </header>
+
+        {/* Mobile Search & Title Strip */}
+        <div className="lg:hidden px-4 pt-3 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h1 className="text-[17px] font-bold text-[#111827]">
+              {navItems.find((n) => n.id === tab)?.label}
+            </h1>
+            <span className="text-[11.5px] font-medium text-[#6B7280] tabular-nums">
+              {students.length} Siswa
+            </span>
+          </div>
+          <div className="relative">
+            <SearchIcon
+              size={15}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari nama siswa atau No. Invoice..."
+              className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0F294A]"
+            />
+          </div>
+        </div>
+
+        <main className="p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-[1400px] w-full mx-auto space-y-5 lg:space-y-6">
           {/* TAB 1: OVERVIEW */}
           {tab === 'overview' && (
-            <div className="space-y-6">
-              {/* Hairline Editorial KPI Strip */}
-              <div className="bg-[#FFFFFF] border border-[#E5E1D8] rounded-2xl grid grid-cols-4 divide-x divide-[#E5E1D8]">
-                <div className="p-6">
-                  <p className="text-[12px] font-medium text-[#6B7280]">Siswa Aktif</p>
-                  <p className="text-[28px] font-semibold text-[#0F294A] mt-1 tabular-nums whitespace-nowrap">
+            <div className="space-y-5 lg:space-y-6">
+              <div className="bg-[#FFFFFF] border border-[#E5E1D8] rounded-2xl grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#E5E1D8]">
+                <div className="p-4 sm:p-6">
+                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[#6B7280]">
+                    Siswa Aktif
+                  </p>
+                  <p className="text-[24px] sm:text-[28px] font-semibold text-[#0F294A] mt-1 tabular-nums whitespace-nowrap">
                     {students.length}
                   </p>
-                  <p className="text-[11.5px] text-[#6B7280] mt-1">Tersinkron ke Firebase kavioapp</p>
+                  <p className="text-[11px] text-[#6B7280] mt-1">Tersinkron ke Firebase</p>
                 </div>
-                <div className="p-6">
-                  <p className="text-[12px] font-medium text-[#6B7280]">Verifikasi Bayar</p>
-                  <p className="text-[28px] font-semibold text-[#1D4ED8] mt-1 tabular-nums whitespace-nowrap">
+                <div className="p-4 sm:p-6">
+                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[#6B7280]">
+                    Verifikasi Bayar
+                  </p>
+                  <p className="text-[24px] sm:text-[28px] font-semibold text-[#1D4ED8] mt-1 tabular-nums whitespace-nowrap">
                     {pendingPayments.length}
                   </p>
-                  <p className="text-[11.5px] text-[#6B7280] mt-1">Konfirmasi transfer masuk</p>
+                  <p className="text-[11px] text-[#6B7280] mt-1">Transfer masuk</p>
                 </div>
-                <div className="p-6">
-                  <p className="text-[12px] font-medium text-[#6B7280]">Antrean Reschedule</p>
-                  <p className="text-[28px] font-semibold text-[#B45309] mt-1 tabular-nums whitespace-nowrap">
+                <div className="p-4 sm:p-6">
+                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[#6B7280]">
+                    Antrean Reschedule
+                  </p>
+                  <p className="text-[24px] sm:text-[28px] font-semibold text-[#B45309] mt-1 tabular-nums whitespace-nowrap">
                     {pendingReschedules.length}
                   </p>
-                  <p className="text-[11.5px] text-[#6B7280] mt-1">Perlu persetujuan jadwal</p>
+                  <p className="text-[11px] text-[#6B7280] mt-1">Perlu persetujuan</p>
                 </div>
-                <div className="p-6">
-                  <p className="text-[12px] font-medium text-[#6B7280]">Tugas Dikirim</p>
-                  <p className="text-[28px] font-semibold text-[#0F766E] mt-1 tabular-nums whitespace-nowrap">
+                <div className="p-4 sm:p-6">
+                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[#6B7280]">
+                    Tugas Dikirim
+                  </p>
+                  <p className="text-[24px] sm:text-[28px] font-semibold text-[#0F766E] mt-1 tabular-nums whitespace-nowrap">
                     {ungradedTasks.length}
                   </p>
-                  <p className="text-[11.5px] text-[#6B7280] mt-1">Menunggu penilaian mentor</p>
+                  <p className="text-[11px] text-[#6B7280] mt-1">Menunggu nilai</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-6 space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[15.5px] font-semibold text-[#111827]">
+                    <h2 className="text-[15px] font-semibold text-[#111827]">
                       Antrean Verifikasi Pembayaran
                     </h2>
                     <button
@@ -552,7 +678,7 @@ export default function AdminDashboard() {
                   </div>
 
                   {pendingPayments.length === 0 ? (
-                    <p className="text-[13px] text-[#6B7280] py-8 text-center bg-[#F7F6F2] rounded-xl border border-[#E5E1D8]">
+                    <p className="text-[13px] text-[#6B7280] py-6 text-center bg-[#F7F6F2] rounded-xl border border-[#E5E1D8]">
                       Tidak ada pembayaran yang menunggu verifikasi.
                     </p>
                   ) : (
@@ -560,7 +686,7 @@ export default function AdminDashboard() {
                       {pendingPayments.map(({ student, payment }) => (
                         <div
                           key={payment.id}
-                          className="p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] flex items-center justify-between gap-4"
+                          className="p-3.5 sm:p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
                             <p className="text-[13.5px] font-semibold text-[#111827] tabular-nums">
@@ -579,7 +705,7 @@ export default function AdminDashboard() {
                                 payment.remainingBalance > 0 ? 'dp_terbayar' : 'lunas'
                               )
                             }
-                            className="h-9 px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#0D655E] text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                            className="h-9 px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#0D655E] text-white text-[12px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                           >
                             <CheckIcon size={14} />
                             <span>Verifikasi</span>
@@ -590,9 +716,9 @@ export default function AdminDashboard() {
                   )}
                 </section>
 
-                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-6 space-y-4">
+                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[15.5px] font-semibold text-[#111827]">
+                    <h2 className="text-[15px] font-semibold text-[#111827]">
                       Permintaan Reschedule Sesi
                     </h2>
                     <button
@@ -605,7 +731,7 @@ export default function AdminDashboard() {
                   </div>
 
                   {pendingReschedules.length === 0 ? (
-                    <p className="text-[13px] text-[#6B7280] py-8 text-center bg-[#F7F6F2] rounded-xl border border-[#E5E1D8]">
+                    <p className="text-[13px] text-[#6B7280] py-6 text-center bg-[#F7F6F2] rounded-xl border border-[#E5E1D8]">
                       Tidak ada pengajuan reschedule saat ini.
                     </p>
                   ) : (
@@ -613,7 +739,7 @@ export default function AdminDashboard() {
                       {pendingReschedules.map(({ student, schedule }) => (
                         <div
                           key={`${student.studentId}-${schedule.id}`}
-                          className="p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] flex items-center justify-between gap-4"
+                          className="p-3.5 sm:p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
                             <p className="text-[13.5px] font-semibold text-[#111827]">
@@ -635,14 +761,14 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => handleResolveReschedule(student, schedule, 'approve')}
-                              className="h-9 px-3 rounded-xl bg-[#0F766E] hover:bg-[#0D655E] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                              className="flex-1 sm:flex-initial h-9 px-3 rounded-xl bg-[#0F766E] hover:bg-[#0D655E] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
                             >
                               Setujui
                             </button>
                             <button
                               type="button"
                               onClick={() => handleResolveReschedule(student, schedule, 'reject')}
-                              className="h-9 px-3 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                              className="flex-1 sm:flex-initial h-9 px-3 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
                             >
                               Tolak
                             </button>
@@ -656,116 +782,294 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {/* TAB 2: STUDENTS & PACKAGES */}
+          {/* TAB 2: STUDENTS, PACKAGES & VOUCHERS */}
           {tab === 'students' && (
-            <div className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] w-full overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] border-b border-[#E5E1D8]">
-                    <th className="py-3.5 px-6 whitespace-nowrap">Siswa &amp; ID</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap">Wali Murid</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap">Paket Aktif</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap">Progres Sesi</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap">Status Tagihan</th>
-                    <th className="py-3.5 px-6 text-right whitespace-nowrap">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E1D8] text-[13px]">
-                  {filteredStudents.map((s) => {
-                    const pkg = s.user.activePackage;
-                    const tier = PACKAGE_TIERS[pkg?.tierCode] || PACKAGE_TIERS.GROW;
-                    const dur =
-                      DURATION_PACKAGES[pkg?.durationCode] || DURATION_PACKAGES.FOUNDATION;
-                    const dpLeft = s.payments
-                      .filter((p) => p.status === 'dp_terbayar')
-                      .reduce((sum, p) => sum + (Number(p.remainingBalance) || 0), 0);
+            <>
+              {/* Mobile Student Cards */}
+              <div className="md:hidden space-y-3">
+                {filteredStudents.map((s) => {
+                  const pkg = s.user.activePackage;
+                  const tier = PACKAGE_TIERS[pkg?.tierCode] || PACKAGE_TIERS.GROW;
+                  const dur =
+                    DURATION_PACKAGES[pkg?.durationCode] || DURATION_PACKAGES.FOUNDATION;
+                  const voucherCount = Array.isArray(s.user.vouchers) ? s.user.vouchers.length : 0;
+                  const completedCount = pkg
+                    ? s.schedules.length > 0
+                      ? countCompletedSessions(s.schedules)
+                      : pkg.completedSessions
+                    : 0;
 
-                    return (
-                      <tr key={s.studentId} className="hover:bg-[#F7F6F2]/70 transition">
-                        <td className="py-4 px-6">
-                          <p className="font-semibold text-[#111827] whitespace-nowrap">
+                  return (
+                    <div
+                      key={s.studentId}
+                      className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[15px] font-bold text-[#111827] truncate">
                             {s.user.name}
                           </p>
-                          <p className="text-[11.5px] text-[#6B7280] tabular-nums whitespace-nowrap">
+                          <p className="text-[11.5px] text-[#6B7280] tabular-nums">
                             {s.studentId} • {s.user.phone}
                           </p>
-                        </td>
-                        <td className="py-4 px-4">
-                          <p className="font-medium text-[#111827] whitespace-nowrap">
-                            {s.user.guardianName}
-                          </p>
-                          <p className="text-[11.5px] text-[#6B7280] tabular-nums whitespace-nowrap">
-                            {s.user.guardianPhone}
-                          </p>
-                        </td>
-                        <td className="py-4 px-4">
-                          <p className="font-semibold text-[#0F294A] whitespace-nowrap">
-                            Paket {tier.name} • {dur.shortName}
-                          </p>
-                          <p className="text-[11.5px] text-[#6B7280] tabular-nums whitespace-nowrap">
-                            {formatIDR(pkg?.pricePerMonth || tier.pricePerMonth)}/bln (
-                            {pkg?.sessionsPerMonth || tier.sessionsPerMonth} sesi/bln)
-                          </p>
-                        </td>
-                        <td className="py-4 px-4 font-semibold text-[#111827] tabular-nums whitespace-nowrap">
-                          {pkg
-                            ? `${
-                                s.schedules.length > 0
-                                  ? countCompletedSessions(s.schedules)
-                                  : pkg.completedSessions
-                              } / ${pkg.totalSessions} Sesi`
-                            : '-'}
-                        </td>
-                        <td className="py-4 px-4">
+                        </div>
+                        <div className="text-right shrink-0">
                           <span
-                            className={`text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
+                            className={`block text-[10.5px] font-bold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
+                              pkg?.status || 'aktif'
+                            )}`}
+                          >
+                            {packageStatusLabel(pkg?.status)}
+                          </span>
+                          <span
+                            className={`block text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap mt-0.5 ${statusTextStyle(
                               pkg?.billingStatus
                             )}`}
                           >
                             {billingLabel(pkg?.billingStatus)}
                           </span>
-                          {dpLeft > 0 && (
-                            <p className="text-[11px] font-semibold text-[#B45309] mt-0.5 tabular-nums whitespace-nowrap">
-                              Sisa: {formatIDR(dpLeft)}
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] p-3 grid grid-cols-2 gap-2.5 text-[12px]">
+                        <div>
+                          <p className="text-[10.5px] text-[#6B7280]">Paket &amp; Durasi</p>
+                          <p className="font-semibold text-[#0F294A] mt-0.5">
+                            {tier.name} • {pkg?.durationMonths || dur.months} Bln
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10.5px] text-[#6B7280]">Progres Sesi</p>
+                          <p className="font-semibold text-[#111827] mt-0.5 tabular-nums">
+                            {pkg ? `${completedCount} / ${pkg.totalSessions} Sesi` : '-'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10.5px] text-[#6B7280]">Wali Murid</p>
+                          <p className="font-medium text-[#111827] mt-0.5 truncate">
+                            {s.user.guardianName || '-'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10.5px] text-[#6B7280]">Promo / Voucher</p>
+                          <p className="font-semibold text-[#0F766E] mt-0.5 tabular-nums">
+                            {voucherCount} Aktif
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPackageModalStudent(s)}
+                          className="h-9 px-2 rounded-lg bg-[#0F294A] text-white text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <Settings2 size={13} strokeWidth={1.7} />
+                          <span>Paket</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentModalStudent(s)}
+                          className="h-9 px-2 rounded-lg bg-[#EFECE6] text-[#111827] text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <CreditCardIcon size={13} />
+                          <span>Bayar</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setVoucherModalStudent(s)}
+                          className="h-9 px-2 rounded-lg bg-[#EFECE6] text-[#0F766E] text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <Ticket size={13} strokeWidth={1.7} />
+                          <span>Voucher</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditStudentTarget(s)}
+                          className="h-9 px-2 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] text-[#111827] text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <Pencil size={12} strokeWidth={1.7} />
+                          <span>Edit Akun</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedStudentId(s.studentId);
+                            setTab('academics');
+                          }}
+                          className="h-9 px-2 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] text-[#111827] text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <span>Akademik</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget({ type: 'student', student: s })}
+                          className="h-9 px-2 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] text-[#B91C1C] text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <Trash2 size={12} strokeWidth={1.7} />
+                          <span>Hapus</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] w-full overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] border-b border-[#E5E1D8]">
+                      <th className="py-3.5 px-5 whitespace-nowrap">Siswa &amp; ID</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Wali Murid</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Paket &amp; Durasi</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Sesi &amp; Voucher</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
+                      <th className="py-3.5 px-5 text-right whitespace-nowrap">Kelola Akun</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E1D8] text-[13px]">
+                    {filteredStudents.map((s) => {
+                      const pkg = s.user.activePackage;
+                      const tier = PACKAGE_TIERS[pkg?.tierCode] || PACKAGE_TIERS.GROW;
+                      const dur =
+                        DURATION_PACKAGES[pkg?.durationCode] || DURATION_PACKAGES.FOUNDATION;
+                      const dpLeft = s.payments
+                        .filter((p) => p.status === 'dp_terbayar')
+                        .reduce((sum, p) => sum + (Number(p.remainingBalance) || 0), 0);
+                      const voucherCount = Array.isArray(s.user.vouchers)
+                        ? s.user.vouchers.length
+                        : 0;
+
+                      return (
+                        <tr key={s.studentId} className="hover:bg-[#F7F6F2]/70 transition">
+                          <td className="py-4 px-5">
+                            <p className="font-semibold text-[#111827] whitespace-nowrap">
+                              {s.user.name}
                             </p>
-                          )}
-                        </td>
-                        <td className="py-4 px-6 text-right space-x-2 whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => setPaymentModalStudent(s)}
-                            className="h-8 px-3 rounded-lg bg-[#0F294A] hover:bg-[#111827] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
-                          >
-                            Bayar / Ubah Paket
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedStudentId(s.studentId);
-                              setTab('academics');
-                            }}
-                            className="h-8 px-3 rounded-lg bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
-                          >
-                            Akademik
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            <p className="text-[11.5px] text-[#6B7280] tabular-nums whitespace-nowrap">
+                              {s.studentId} • {s.user.phone}
+                            </p>
+                          </td>
+                          <td className="py-4 px-4">
+                            <p className="font-medium text-[#111827] whitespace-nowrap">
+                              {s.user.guardianName}
+                            </p>
+                            <p className="text-[11.5px] text-[#6B7280] tabular-nums whitespace-nowrap">
+                              {s.user.guardianPhone}
+                            </p>
+                          </td>
+                          <td className="py-4 px-4">
+                            <p className="font-semibold text-[#0F294A] whitespace-nowrap">
+                              Paket {tier.name} • {pkg?.durationMonths || dur.months} Bln
+                            </p>
+                            <p className="text-[11.5px] text-[#6B7280] tabular-nums whitespace-nowrap">
+                              {formatIDR(pkg?.pricePerMonth || tier.pricePerMonth)}/bln •{' '}
+                              {pkg?.startDate || '-'} – {pkg?.endDate || '-'}
+                            </p>
+                          </td>
+                          <td className="py-4 px-4">
+                            <p className="font-semibold text-[#111827] tabular-nums whitespace-nowrap">
+                              {pkg
+                                ? `${
+                                    s.schedules.length > 0
+                                      ? countCompletedSessions(s.schedules)
+                                      : pkg.completedSessions
+                                  } / ${pkg.totalSessions} Sesi`
+                                : '-'}
+                            </p>
+                            <p className="text-[11.5px] text-[#0F766E] font-medium tabular-nums whitespace-nowrap">
+                              {voucherCount} Voucher Aktif
+                            </p>
+                          </td>
+                          <td className="py-4 px-4">
+                            <span
+                              className={`block text-[11px] font-bold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
+                                pkg?.status || 'aktif'
+                              )}`}
+                            >
+                              {packageStatusLabel(pkg?.status)}
+                            </span>
+                            <span
+                              className={`block text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap mt-0.5 ${statusTextStyle(
+                                pkg?.billingStatus
+                              )}`}
+                            >
+                              {billingLabel(pkg?.billingStatus)}
+                            </span>
+                            {dpLeft > 0 && (
+                              <p className="text-[11px] font-semibold text-[#B45309] mt-0.5 tabular-nums whitespace-nowrap">
+                                Sisa: {formatIDR(dpLeft)}
+                              </p>
+                            )}
+                          </td>
+                          <td className="py-4 px-5 text-right">
+                            <div className="inline-flex flex-wrap justify-end gap-1.5 max-w-[330px]">
+                              <button
+                                type="button"
+                                onClick={() => setPackageModalStudent(s)}
+                                className="h-8 px-2.5 rounded-lg bg-[#0F294A] hover:bg-[#111827] text-white text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
+                              >
+                                Kelola Paket
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPaymentModalStudent(s)}
+                                className="h-8 px-2.5 rounded-lg bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
+                              >
+                                Bayar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setVoucherModalStudent(s)}
+                                className="h-8 px-2.5 rounded-lg bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F766E] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
+                              >
+                                Voucher ({voucherCount})
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditStudentTarget(s)}
+                                className="h-8 px-2.5 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#111827] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
+                              >
+                                Edit Akun
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedStudentId(s.studentId);
+                                  setTab('academics');
+                                }}
+                                className="h-8 px-2.5 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#111827] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
+                              >
+                                Akademik
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget({ type: 'student', student: s })}
+                                className="h-8 px-2.5 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#FEE2E2]/50 text-[#B91C1C] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
 
           {/* TAB 3: PAYMENTS LEDGER */}
           {tab === 'payments' && (
             <div className="space-y-4">
-              <div className="inline-flex bg-[#EFECE6] p-1 rounded-xl gap-1">
+              <div className="flex items-center gap-1 bg-[#EFECE6] p-1 rounded-xl overflow-x-auto no-scrollbar max-w-full sm:inline-flex">
                 {[
                   { id: 'semua', label: 'Semua Transaksi' },
                   {
                     id: 'menunggu_verifikasi',
-                    label: `Menunggu Verifikasi (${pendingPayments.length})`,
+                    label: `Verifikasi (${pendingPayments.length})`,
                   },
                   { id: 'dp_terbayar', label: 'DP / Parsial' },
                   { id: 'lunas', label: 'Lunas' },
@@ -774,7 +1078,7 @@ export default function AdminDashboard() {
                     key={f.id}
                     type="button"
                     onClick={() => setPaymentFilter(f.id)}
-                    className={`px-3.5 py-2 rounded-lg text-[12.5px] font-semibold transition cursor-pointer whitespace-nowrap ${
+                    className={`px-3.5 py-2 rounded-lg text-[12px] font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                       paymentFilter === f.id
                         ? 'bg-[#0F294A] text-white'
                         : 'text-[#4B5563] hover:text-[#111827]'
@@ -785,7 +1089,100 @@ export default function AdminDashboard() {
                 ))}
               </div>
 
-              <div className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] w-full overflow-x-auto">
+              {/* Mobile Payment Cards */}
+              <div className="md:hidden space-y-3">
+                {displayedPayments.map(({ student, payment }) => (
+                  <div
+                    key={`m-${student.studentId}-${payment.id}`}
+                    className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-mono text-[11px] font-semibold text-[#6B7280]">
+                          {payment.invoiceNo}
+                        </p>
+                        <p className="text-[14.5px] font-bold text-[#111827] mt-0.5 truncate">
+                          {student.user.name}
+                        </p>
+                      </div>
+                      <span
+                        className={`text-[10.5px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ${statusTextStyle(
+                          payment.status
+                        )}`}
+                      >
+                        {billingLabel(payment.status)}
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] p-3 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[12px] font-semibold text-[#0F294A]">
+                          {payment.packageTier} • {payment.durationMonths} Bulan
+                        </p>
+                        <p className="text-[11px] text-[#6B7280]">
+                          {payment.paidAtLabel} • {payment.method}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-[14px] font-bold text-[#111827] tabular-nums whitespace-nowrap">
+                          {formatIDR(payment.amount)}
+                        </p>
+                        {payment.remainingBalance > 0 && (
+                          <p className="text-[11px] font-semibold text-[#B45309] tabular-nums whitespace-nowrap">
+                            Sisa: {formatIDR(payment.remainingBalance)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {payment.status === 'menunggu_verifikasi' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleVerifyPayment(
+                              student,
+                              payment,
+                              payment.remainingBalance > 0 ? 'dp_terbayar' : 'lunas'
+                            )
+                          }
+                          className="h-8 px-3 rounded-lg bg-[#0F766E] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          Verifikasi
+                        </button>
+                      )}
+                      {payment.status === 'dp_terbayar' && payment.remainingBalance > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setPaymentModalStudent(student)}
+                          className="h-8 px-3 rounded-lg bg-[#0F294A] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          Pelunasan
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setEditPaymentTarget({ student, payment })}
+                        className="h-8 px-3 rounded-lg bg-[#EFECE6] text-[#111827] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({ type: 'payment', student, payment })
+                        }
+                        className="h-8 px-3 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] text-[#B91C1C] text-[12px] font-semibold cursor-pointer whitespace-nowrap ml-auto"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] w-full overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] border-b border-[#E5E1D8]">
@@ -835,7 +1232,7 @@ export default function AdminDashboard() {
                             {billingLabel(payment.status)}
                           </span>
                         </td>
-                        <td className="py-4 px-6 text-right space-x-2 whitespace-nowrap">
+                        <td className="py-4 px-6 text-right space-x-1.5 whitespace-nowrap">
                           {payment.status === 'menunggu_verifikasi' && (
                             <button
                               type="button"
@@ -846,7 +1243,7 @@ export default function AdminDashboard() {
                                   payment.remainingBalance > 0 ? 'dp_terbayar' : 'lunas'
                                 )
                               }
-                              className="h-8 px-3 rounded-lg bg-[#0F766E] hover:bg-[#0D655E] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                              className="h-8 px-2.5 rounded-lg bg-[#0F766E] hover:bg-[#0D655E] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
                             >
                               Verifikasi
                             </button>
@@ -855,11 +1252,27 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => setPaymentModalStudent(student)}
-                              className="h-8 px-3 rounded-lg bg-[#0F294A] hover:bg-[#111827] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                              className="h-8 px-2.5 rounded-lg bg-[#0F294A] hover:bg-[#111827] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
                             >
-                              Catat Pelunasan
+                              Pelunasan
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => setEditPaymentTarget({ student, payment })}
+                            className="h-8 px-2.5 rounded-lg bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteTarget({ type: 'payment', student, payment })
+                            }
+                            className="h-8 px-2.5 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#FEE2E2]/50 text-[#B91C1C] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                          >
+                            Hapus
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -871,17 +1284,17 @@ export default function AdminDashboard() {
 
           {/* TAB 4: SCHEDULES & RESCHEDULES */}
           {tab === 'schedules' && (
-            <div className="space-y-6">
+            <div className="space-y-5 lg:space-y-6">
               {pendingReschedules.length > 0 && (
-                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] border-l-4 border-l-[#B45309] p-6 space-y-3">
+                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] border-l-4 border-l-[#B45309] p-4 sm:p-6 space-y-3">
                   <h2 className="text-[15px] font-semibold text-[#111827]">
                     Antrean Reschedule ({pendingReschedules.length})
                   </h2>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
                     {pendingReschedules.map(({ student, schedule }) => (
                       <div
                         key={`q-${student.studentId}-${schedule.id}`}
-                        className="rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] p-4 flex items-center justify-between gap-4"
+                        className="rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] p-4 flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
                           <p className="text-[13.5px] font-semibold text-[#111827]">
@@ -923,111 +1336,173 @@ export default function AdminDashboard() {
                 </section>
               )}
 
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="text-[13px] font-semibold text-[#4B5563] whitespace-nowrap">
-                    Pilih Siswa:
-                  </span>
-                  <div className="w-72">
-                    <CustomSelect
-                      value={activeStudent?.studentId || ''}
-                      onChange={setSelectedStudentId}
-                      options={studentSelectOptions}
-                      ariaLabel="Pilih Siswa"
-                    />
-                  </div>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                <span className="text-[13px] font-semibold text-[#4B5563] whitespace-nowrap">
+                  Pilih Siswa:
+                </span>
+                <div className="w-full sm:w-72">
+                  <CustomSelect
+                    value={activeStudent?.studentId || ''}
+                    onChange={setSelectedStudentId}
+                    options={studentSelectOptions}
+                    ariaLabel="Pilih Siswa"
+                  />
                 </div>
               </div>
 
               {activeStudent && (
-                <div className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] w-full overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] border-b border-[#E5E1D8]">
-                        <th className="py-3.5 px-6 whitespace-nowrap">Tanggal &amp; Jam</th>
-                        <th className="py-3.5 px-4 whitespace-nowrap">Materi Sesi</th>
-                        <th className="py-3.5 px-4 whitespace-nowrap">Mentor &amp; Lokasi</th>
-                        <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
-                        <th className="py-3.5 px-6 text-right whitespace-nowrap">
-                          Kontrol Kehadiran
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E5E1D8] text-[13px]">
-                      {activeStudent.schedules.map((sch) => {
-                        const isOverdueUnmarked =
-                          sch.status === 'terjadwal' &&
-                          String(sch.dateKey || '') < getTodayDateKey();
-                        return (
-                          <tr key={sch.id} className="hover:bg-[#F7F6F2]/70">
-                            <td className="py-3.5 px-6">
-                              <p className="font-semibold text-[#111827] whitespace-nowrap tabular-nums">
-                                {sch.dateLabel}
+                <>
+                  {/* Mobile Schedule Cards */}
+                  <div className="md:hidden space-y-2.5">
+                    {activeStudent.schedules.map((sch) => {
+                      const isOverdueUnmarked =
+                        sch.status === 'terjadwal' &&
+                        String(sch.dateKey || '') < getTodayDateKey();
+                      return (
+                        <div
+                          key={`m-${sch.id}`}
+                          className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[12px] font-semibold text-[#6B7280] tabular-nums">
+                                {sch.dateLabel} • {sch.time}
                               </p>
-                              <p className="text-[11.5px] text-[#6B7280] whitespace-nowrap tabular-nums">
-                                {sch.time}
+                              <p className="text-[14px] font-bold text-[#0F294A] mt-0.5">
+                                {sch.title}
                               </p>
-                              {isOverdueUnmarked && (
-                                <p className="text-[11px] font-semibold text-[#B45309] mt-0.5 whitespace-nowrap">
-                                  Lewat tanggal • Belum ditandai selesai
+                              <p className="text-[12px] text-[#4B5563]">{sch.topic}</p>
+                            </div>
+                            <span
+                              className={`text-[10.5px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ${statusTextStyle(
+                                sch.status
+                              )}`}
+                            >
+                              {sch.status === 'selesai'
+                                ? 'Selesai'
+                                : sch.status === 'menunggu_konfirmasi'
+                                ? 'Pending'
+                                : 'Terjadwal'}
+                            </span>
+                          </div>
+
+                          {isOverdueUnmarked && (
+                            <p className="text-[11px] font-semibold text-[#B45309]">
+                              Lewat tanggal • Belum ditandai selesai
+                            </p>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSchedule(activeStudent, sch)}
+                            className={`w-full h-9 px-3.5 rounded-xl text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                              sch.status === 'selesai'
+                                ? 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#4B5563]'
+                                : 'bg-[#0F766E] hover:bg-[#0D655E] text-white'
+                            }`}
+                          >
+                            <CheckIcon size={14} />
+                            <span>
+                              {sch.status === 'selesai' ? 'Batalkan Selesai' : 'Tandai Selesai'}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden md:block rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] w-full overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] border-b border-[#E5E1D8]">
+                          <th className="py-3.5 px-6 whitespace-nowrap">Tanggal &amp; Jam</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap">Materi Sesi</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap">Mentor &amp; Lokasi</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
+                          <th className="py-3.5 px-6 text-right whitespace-nowrap">
+                            Kontrol Kehadiran
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E5E1D8] text-[13px]">
+                        {activeStudent.schedules.map((sch) => {
+                          const isOverdueUnmarked =
+                            sch.status === 'terjadwal' &&
+                            String(sch.dateKey || '') < getTodayDateKey();
+                          return (
+                            <tr key={sch.id} className="hover:bg-[#F7F6F2]/70">
+                              <td className="py-3.5 px-6">
+                                <p className="font-semibold text-[#111827] whitespace-nowrap tabular-nums">
+                                  {sch.dateLabel}
                                 </p>
-                              )}
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <p className="font-semibold text-[#0F294A]">{sch.title}</p>
-                              <p className="text-[11.5px] text-[#6B7280]">{sch.topic}</p>
-                            </td>
-                            <td className="py-3.5 px-4 text-[#4B5563] whitespace-nowrap">
-                              {sch.teacher} • {sch.location}
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <span
-                                className={`text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
-                                  sch.status
-                                )}`}
-                              >
-                                {sch.status === 'selesai'
-                                  ? 'Selesai'
-                                  : sch.status === 'menunggu_konfirmasi'
-                                  ? 'Menunggu Konfirmasi'
-                                  : 'Terjadwal'}
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-6 text-right whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => handleToggleSchedule(activeStudent, sch)}
-                                className={`h-8 px-3.5 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition ${
-                                  sch.status === 'selesai'
-                                    ? 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#4B5563]'
-                                    : 'bg-[#0F766E] hover:bg-[#0D655E] text-white'
-                                }`}
-                              >
-                                <CheckIcon size={14} />
-                                <span>
-                                  {sch.status === 'selesai' ? 'Batalkan Selesai' : 'Tandai Selesai'}
+                                <p className="text-[11.5px] text-[#6B7280] whitespace-nowrap tabular-nums">
+                                  {sch.time}
+                                </p>
+                                {isOverdueUnmarked && (
+                                  <p className="text-[11px] font-semibold text-[#B45309] mt-0.5 whitespace-nowrap">
+                                    Lewat tanggal • Belum ditandai selesai
+                                  </p>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <p className="font-semibold text-[#0F294A]">{sch.title}</p>
+                                <p className="text-[11.5px] text-[#6B7280]">{sch.topic}</p>
+                              </td>
+                              <td className="py-3.5 px-4 text-[#4B5563] whitespace-nowrap">
+                                {sch.teacher} • {sch.location}
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <span
+                                  className={`text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
+                                    sch.status
+                                  )}`}
+                                >
+                                  {sch.status === 'selesai'
+                                    ? 'Selesai'
+                                    : sch.status === 'menunggu_konfirmasi'
+                                    ? 'Menunggu Konfirmasi'
+                                    : 'Terjadwal'}
                                 </span>
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                              </td>
+                              <td className="py-3.5 px-6 text-right whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleSchedule(activeStudent, sch)}
+                                  className={`h-8 px-3.5 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition ${
+                                    sch.status === 'selesai'
+                                      ? 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#4B5563]'
+                                      : 'bg-[#0F766E] hover:bg-[#0D655E] text-white'
+                                  }`}
+                                >
+                                  <CheckIcon size={14} />
+                                  <span>
+                                    {sch.status === 'selesai'
+                                      ? 'Batalkan Selesai'
+                                      : 'Tandai Selesai'}
+                                  </span>
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
           )}
 
           {/* TAB 5: ACADEMICS (MODULES & TASKS) */}
           {tab === 'academics' && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
+            <div className="space-y-5 lg:space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
                   <span className="text-[13px] font-semibold text-[#4B5563] whitespace-nowrap">
                     Siswa Aktif:
                   </span>
-                  <div className="w-72">
+                  <div className="w-full sm:w-72">
                     <CustomSelect
                       value={activeStudent?.studentId || ''}
                       onChange={setSelectedStudentId}
@@ -1041,7 +1516,7 @@ export default function AdminDashboard() {
                   <button
                     type="button"
                     onClick={() => setTaskModalStudent(activeStudent)}
-                    className="h-10 px-4 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[12.5px] font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="h-10 px-4 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <ClipboardPlus size={15} strokeWidth={1.6} />
                     <span>Tambah Tugas untuk {activeStudent.user.name}</span>
@@ -1050,9 +1525,9 @@ export default function AdminDashboard() {
               </div>
 
               {activeStudent && (
-                <div className="grid grid-cols-2 gap-6 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
                   {/* Modules Progress Column */}
-                  <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-6 space-y-4">
+                  <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 sm:p-6 space-y-4">
                     <h2 className="text-[15.5px] font-semibold text-[#111827]">
                       Progres Modul &amp; Roadmap ({activeStudent.modules.length})
                     </h2>
@@ -1065,7 +1540,7 @@ export default function AdminDashboard() {
                         return (
                           <div
                             key={mod.id}
-                            className="p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] space-y-3"
+                            className="p-3.5 sm:p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] space-y-3"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
@@ -1075,7 +1550,7 @@ export default function AdminDashboard() {
                                 <p className="text-[11.5px] text-[#6B7280]">{mod.category}</p>
                               </div>
                               <span
-                                className={`text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
+                                className={`text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 ${statusTextStyle(
                                   mod.status
                                 )}`}
                               >
@@ -1083,7 +1558,7 @@ export default function AdminDashboard() {
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                               <div className="w-36">
                                 <CustomSelect
                                   compact
@@ -1117,7 +1592,7 @@ export default function AdminDashboard() {
                                     [mod.id]: { ...draft, progress: e.target.value },
                                   }))
                                 }
-                                className="w-20 h-9 px-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[12.5px] font-semibold text-center tabular-nums focus:outline-none focus:border-[#0F294A]"
+                                className="w-16 h-9 px-2 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[12.5px] font-semibold text-center tabular-nums focus:outline-none focus:border-[#0F294A]"
                               />
                               <span className="text-[12px] text-[#6B7280]">%</span>
                               <button
@@ -1135,7 +1610,7 @@ export default function AdminDashboard() {
                   </section>
 
                   {/* Tasks & Grading Column */}
-                  <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-6 space-y-4">
+                  <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 sm:p-6 space-y-4">
                     <h2 className="text-[15.5px] font-semibold text-[#111827]">
                       Daftar Tugas &amp; Penilaian ({activeStudent.tasks.length})
                     </h2>
@@ -1155,7 +1630,7 @@ export default function AdminDashboard() {
                           return (
                             <div
                               key={task.id}
-                              className="p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] space-y-3"
+                              className="p-3.5 sm:p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] space-y-3"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
@@ -1167,7 +1642,7 @@ export default function AdminDashboard() {
                                   </p>
                                 </div>
                                 <span
-                                  className={`text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
+                                  className={`text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 ${statusTextStyle(
                                     task.status
                                   )}`}
                                 >
@@ -1238,7 +1713,9 @@ export default function AdminDashboard() {
                                         <div className="flex items-center gap-3 shrink-0">
                                           <button
                                             type="button"
-                                            onClick={() => openAttachmentInNewTab(task.attachmentData)}
+                                            onClick={() =>
+                                              openAttachmentInNewTab(task.attachmentData)
+                                            }
                                             className="text-[12px] font-semibold text-[#1D4ED8] hover:underline cursor-pointer whitespace-nowrap"
                                           >
                                             Buka PDF
@@ -1264,7 +1741,7 @@ export default function AdminDashboard() {
                                 </div>
                               )}
 
-                              <div className="flex items-center gap-2">
+                              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                                 <input
                                   type="number"
                                   min="0"
@@ -1277,7 +1754,7 @@ export default function AdminDashboard() {
                                     }))
                                   }
                                   placeholder="Nilai"
-                                  className="w-20 h-9 px-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[12.5px] font-semibold text-center tabular-nums focus:outline-none focus:border-[#0F294A]"
+                                  className="w-16 h-9 px-2 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[12.5px] font-semibold text-center tabular-nums focus:outline-none focus:border-[#0F294A]"
                                 />
                                 <input
                                   type="text"
@@ -1289,7 +1766,7 @@ export default function AdminDashboard() {
                                     }))
                                   }
                                   placeholder="Feedback singkat untuk siswa..."
-                                  className="flex-1 h-9 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[12.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A]"
+                                  className="flex-1 min-w-[140px] h-9 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[12.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A]"
                                 />
                                 <button
                                   type="button"
@@ -1310,7 +1787,109 @@ export default function AdminDashboard() {
             </div>
           )}
         </main>
+
+        {/* Mobile Bottom Navigation (hidden on lg+) */}
+        <nav
+          aria-label="Navigasi Admin Mobile"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 min-h-16 pb-[env(safe-area-inset-bottom)] bg-[#FFFFFF] border-t border-[#E5E1D8] px-1 flex items-center justify-around"
+        >
+          {navItems.map((item) => {
+            const { Icon } = item;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className="relative flex flex-col items-center justify-center flex-1 py-2 select-none transition-colors duration-150 cursor-pointer"
+              >
+                {active && <span className="absolute top-0 w-7 h-0.5 bg-[#0F294A]" />}
+                <span className="relative inline-flex items-center justify-center">
+                  <Icon
+                    size={20}
+                    active={active}
+                    className={active ? 'text-[#0F294A]' : 'text-[#6B7280]'}
+                  />
+                  {item.count > 0 && (
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#B91C1C] text-white text-[9.5px] font-bold leading-none flex items-center justify-center ring-2 ring-white tabular-nums">
+                      {item.count > 9 ? '9+' : item.count}
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={`mt-1 text-[10.5px] font-semibold whitespace-nowrap ${
+                    active ? 'text-[#0F294A]' : 'text-[#6B7280]'
+                  }`}
+                >
+                  {item.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
+
+      {/* Mobile Account Action Sheet */}
+      {mobileAccountOpen && (
+        <div
+          onClick={() => setMobileAccountOpen(false)}
+          className="lg:hidden fixed inset-0 z-50 flex items-end justify-center bg-black/50"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full bg-[#F7F6F2] border-t border-[#E5E1D8] rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  Sesi Admin Aktif
+                </p>
+                <p className="text-[14px] font-semibold text-[#111827] truncate mt-0.5">
+                  {firebaseUser?.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileAccountOpen(false)}
+                className="w-9 h-9 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] flex items-center justify-center text-[#4B5563]"
+              >
+                <XIcon size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <Link
+                to="/"
+                onClick={() => setMobileAccountOpen(false)}
+                className="w-full h-11 px-4 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] font-semibold text-[#111827] flex items-center justify-between"
+              >
+                <span>Buka Portal Siswa</span>
+                <ExternalLink size={15} strokeWidth={1.6} />
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileAccountOpen(false);
+                  logout();
+                }}
+                className="w-full h-11 px-4 rounded-xl bg-[#B91C1C] text-white text-[13px] font-semibold flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogOut size={15} strokeWidth={1.6} />
+                <span>Keluar Admin</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CRUD Modals */}
+      <ManagePackageModal
+        isOpen={Boolean(packageModalStudent)}
+        student={packageModalStudent}
+        onClose={() => setPackageModalStudent(null)}
+        onSaved={loadData}
+        showToast={showToast}
+      />
 
       <ManualPaymentModal
         isOpen={Boolean(paymentModalStudent)}
@@ -1318,6 +1897,47 @@ export default function AdminDashboard() {
         onClose={() => setPaymentModalStudent(null)}
         onSaved={loadData}
         showToast={showToast}
+      />
+
+      <EditPaymentModal
+        isOpen={Boolean(editPaymentTarget)}
+        target={editPaymentTarget}
+        onClose={() => setEditPaymentTarget(null)}
+        onSaved={loadData}
+        showToast={showToast}
+      />
+
+      <EditStudentModal
+        isOpen={Boolean(editStudentTarget)}
+        student={editStudentTarget}
+        onClose={() => setEditStudentTarget(null)}
+        onSaved={loadData}
+        showToast={showToast}
+      />
+
+      <ManageVouchersModal
+        isOpen={Boolean(voucherModalStudent)}
+        student={voucherModalStudent}
+        onClose={() => setVoucherModalStudent(null)}
+        onSaved={loadData}
+        showToast={showToast}
+      />
+
+      <DeleteConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title={
+          deleteTarget?.type === 'student'
+            ? 'Hapus Akun Siswa'
+            : 'Hapus Catatan Pembayaran'
+        }
+        message={
+          deleteTarget?.type === 'student'
+            ? `Hapus akun "${deleteTarget.student?.user?.name}" (${deleteTarget.student?.studentId}) beserta seluruh profil, modul, tugas, jadwal, notifikasi, dan riwayat pembayaran di Firestore? Tindakan ini tidak dapat dibatalkan.`
+            : `Hapus catatan pembayaran ${deleteTarget?.payment?.invoiceNo} milik ${deleteTarget?.student?.user?.name}? Tindakan ini tidak dapat dibatalkan.`
+        }
+        loading={deleting}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
       />
 
       <CreateStudentModal
@@ -1338,15 +1958,15 @@ export default function AdminDashboard() {
       {lightboxMedia && (
         <div
           onClick={() => setLightboxMedia(null)}
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-8"
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-8"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="bg-[#FFFFFF] border border-[#E5E1D8] rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden"
           >
-            <div className="px-6 py-4 border-b border-[#E5E1D8] flex items-center justify-between gap-4">
+            <div className="px-4 sm:px-6 py-4 border-b border-[#E5E1D8] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-[16px] font-semibold text-[#111827] truncate">
+                <h3 className="text-[15px] sm:text-[16px] font-semibold text-[#111827] truncate">
                   {lightboxMedia.title}
                 </h3>
                 <p className="text-[12px] text-[#6B7280] truncate">{lightboxMedia.fileName}</p>
@@ -1355,9 +1975,9 @@ export default function AdminDashboard() {
                 <a
                   href={lightboxMedia.dataUrl}
                   download={lightboxMedia.fileName}
-                  className="h-9 px-3.5 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[12.5px] font-semibold flex items-center whitespace-nowrap"
+                  className="h-9 px-3 sm:px-3.5 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[12px] sm:text-[12.5px] font-semibold flex items-center whitespace-nowrap"
                 >
-                  Unduh Foto
+                  Unduh
                 </a>
                 <button
                   type="button"
@@ -1369,7 +1989,7 @@ export default function AdminDashboard() {
                 </button>
               </div>
             </div>
-            <div className="p-4 bg-[#111827] flex-1 overflow-auto flex items-center justify-center">
+            <div className="p-3 sm:p-4 bg-[#111827] flex-1 overflow-auto flex items-center justify-center">
               <img
                 src={lightboxMedia.dataUrl}
                 alt={lightboxMedia.fileName}
