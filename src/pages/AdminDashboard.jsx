@@ -11,6 +11,7 @@ import {
   Trash2,
   Ticket,
   Settings2,
+  Menu,
 } from 'lucide-react';
 import logoWhite from '../assets/kavio_academy_logo_white.png';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
@@ -216,9 +217,55 @@ export default function AdminDashboard() {
   const [createStudentOpen, setCreateStudentOpen] = useState(false);
   const [taskModalStudent, setTaskModalStudent] = useState(null);
   const [lightboxMedia, setLightboxMedia] = useState(null);
+  const [studentMenu, setStudentMenu] = useState(null); // { student, x, y }
 
   const [gradeDrafts, setGradeDrafts] = useState({});
   const [moduleDrafts, setModuleDrafts] = useState({});
+
+  useEffect(() => {
+    if (!studentMenu) return;
+    const closeMenu = () => setStudentMenu(null);
+    const onPointerDown = (e) => {
+      if (e.target instanceof Element && e.target.closest('[data-student-action-menu]')) return;
+      closeMenu();
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeMenu();
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', closeMenu, true);
+    window.addEventListener('resize', closeMenu);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', closeMenu, true);
+      window.removeEventListener('resize', closeMenu);
+    };
+  }, [studentMenu]);
+
+  const openStudentMenuAt = (student, rawX, rawY) => {
+    const MENU_W = 232;
+    const MENU_H = 292;
+    const x = Math.max(12, Math.min(rawX, window.innerWidth - MENU_W - 12));
+    const y = Math.max(12, Math.min(rawY, window.innerHeight - MENU_H - 12));
+    setStudentMenu({ student, x, y });
+  };
+
+  const handleStudentMenuButton = (e, student) => {
+    e.stopPropagation();
+    if (studentMenu?.student?.studentId === student.studentId) {
+      setStudentMenu(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    openStudentMenuAt(student, rect.right - 232, rect.bottom + 6);
+  };
+
+  const handleStudentContextMenu = (e, student) => {
+    e.preventDefault();
+    openStudentMenuAt(student, e.clientX, e.clientY);
+  };
 
   useEffect(() => {
     if (!lightboxMedia) return;
@@ -802,6 +849,7 @@ export default function AdminDashboard() {
                   return (
                     <div
                       key={s.studentId}
+                      onContextMenu={(e) => handleStudentContextMenu(e, s)}
                       className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -813,21 +861,32 @@ export default function AdminDashboard() {
                             {s.studentId} • {s.user.phone}
                           </p>
                         </div>
-                        <div className="text-right shrink-0">
-                          <span
-                            className={`block text-[10.5px] font-bold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
-                              pkg?.status || 'aktif'
-                            )}`}
+                        <div className="flex items-start gap-2.5 shrink-0">
+                          <div className="text-right">
+                            <span
+                              className={`block text-[10.5px] font-bold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
+                                pkg?.status || 'aktif'
+                              )}`}
+                            >
+                              {packageStatusLabel(pkg?.status)}
+                            </span>
+                            <span
+                              className={`block text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap mt-0.5 ${statusTextStyle(
+                                pkg?.billingStatus
+                              )}`}
+                            >
+                              {billingLabel(pkg?.billingStatus)}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            data-student-action-menu
+                            onClick={(e) => handleStudentMenuButton(e, s)}
+                            aria-label={`Menu aksi ${s.user.name}`}
+                            className="w-9 h-9 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#0F294A] flex items-center justify-center cursor-pointer"
                           >
-                            {packageStatusLabel(pkg?.status)}
-                          </span>
-                          <span
-                            className={`block text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap mt-0.5 ${statusTextStyle(
-                              pkg?.billingStatus
-                            )}`}
-                          >
-                            {billingLabel(pkg?.billingStatus)}
-                          </span>
+                            <Menu size={16} strokeWidth={1.7} />
+                          </button>
                         </div>
                       </div>
 
@@ -857,59 +916,6 @@ export default function AdminDashboard() {
                           </p>
                         </div>
                       </div>
-
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPackageModalStudent(s)}
-                          className="h-9 px-2 rounded-lg bg-[#0F294A] text-white text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-                        >
-                          <Settings2 size={13} strokeWidth={1.7} />
-                          <span>Paket</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentModalStudent(s)}
-                          className="h-9 px-2 rounded-lg bg-[#EFECE6] text-[#111827] text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-                        >
-                          <CreditCardIcon size={13} />
-                          <span>Bayar</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setVoucherModalStudent(s)}
-                          className="h-9 px-2 rounded-lg bg-[#EFECE6] text-[#0F766E] text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-                        >
-                          <Ticket size={13} strokeWidth={1.7} />
-                          <span>Voucher</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditStudentTarget(s)}
-                          className="h-9 px-2 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] text-[#111827] text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-                        >
-                          <Pencil size={12} strokeWidth={1.7} />
-                          <span>Edit Akun</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedStudentId(s.studentId);
-                            setTab('academics');
-                          }}
-                          className="h-9 px-2 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] text-[#111827] text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-                        >
-                          <span>Akademik</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget({ type: 'student', student: s })}
-                          className="h-9 px-2 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] text-[#B91C1C] text-[11.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-                        >
-                          <Trash2 size={12} strokeWidth={1.7} />
-                          <span>Hapus</span>
-                        </button>
-                      </div>
                     </div>
                   );
                 })}
@@ -925,7 +931,7 @@ export default function AdminDashboard() {
                       <th className="py-3.5 px-4 whitespace-nowrap">Paket &amp; Durasi</th>
                       <th className="py-3.5 px-4 whitespace-nowrap">Sesi &amp; Voucher</th>
                       <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
-                      <th className="py-3.5 px-5 text-right whitespace-nowrap">Kelola Akun</th>
+                      <th className="py-3.5 px-5 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E5E1D8] text-[13px]">
@@ -942,7 +948,11 @@ export default function AdminDashboard() {
                         : 0;
 
                       return (
-                        <tr key={s.studentId} className="hover:bg-[#F7F6F2]/70 transition">
+                        <tr
+                          key={s.studentId}
+                          onContextMenu={(e) => handleStudentContextMenu(e, s)}
+                          className="hover:bg-[#F7F6F2]/70 transition"
+                        >
                           <td className="py-4 px-5">
                             <p className="font-semibold text-[#111827] whitespace-nowrap">
                               {s.user.name}
@@ -1004,53 +1014,15 @@ export default function AdminDashboard() {
                             )}
                           </td>
                           <td className="py-4 px-5 text-right">
-                            <div className="inline-flex flex-wrap justify-end gap-1.5 max-w-[330px]">
-                              <button
-                                type="button"
-                                onClick={() => setPackageModalStudent(s)}
-                                className="h-8 px-2.5 rounded-lg bg-[#0F294A] hover:bg-[#111827] text-white text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
-                              >
-                                Kelola Paket
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setPaymentModalStudent(s)}
-                                className="h-8 px-2.5 rounded-lg bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
-                              >
-                                Bayar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setVoucherModalStudent(s)}
-                                className="h-8 px-2.5 rounded-lg bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F766E] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
-                              >
-                                Voucher ({voucherCount})
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditStudentTarget(s)}
-                                className="h-8 px-2.5 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#111827] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
-                              >
-                                Edit Akun
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedStudentId(s.studentId);
-                                  setTab('academics');
-                                }}
-                                className="h-8 px-2.5 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#111827] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
-                              >
-                                Akademik
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeleteTarget({ type: 'student', student: s })}
-                                className="h-8 px-2.5 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#FEE2E2]/50 text-[#B91C1C] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap"
-                              >
-                                Hapus
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              data-student-action-menu
+                              onClick={(e) => handleStudentMenuButton(e, s)}
+                              aria-label={`Menu aksi ${s.user.name}`}
+                              className="inline-flex w-9 h-9 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#0F294A] items-center justify-center cursor-pointer transition-colors"
+                            >
+                              <Menu size={16} strokeWidth={1.7} />
+                            </button>
                           </td>
                         </tr>
                       );
@@ -1954,6 +1926,108 @@ export default function AdminDashboard() {
         onCreated={loadData}
         showToast={showToast}
       />
+
+      {studentMenu && (
+        <div
+          data-student-action-menu
+          role="menu"
+          style={{ left: `${studentMenu.x}px`, top: `${studentMenu.y}px` }}
+          className="fixed z-50 w-[232px] rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] shadow-lg py-1.5"
+        >
+          <div className="px-3 py-1.5 border-b border-[#E5E1D8]">
+            <p className="text-[11px] font-semibold text-[#6B7280] truncate">
+              {studentMenu.student.user.name}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setPackageModalStudent(studentMenu.student);
+              setStudentMenu(null);
+            }}
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#111827] hover:bg-[#F7F6F2] flex items-center gap-2.5 cursor-pointer"
+          >
+            <Settings2 size={14} strokeWidth={1.7} className="text-[#0F294A] shrink-0" />
+            <span>Kelola Paket &amp; Durasi</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setPaymentModalStudent(studentMenu.student);
+              setStudentMenu(null);
+            }}
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#111827] hover:bg-[#F7F6F2] flex items-center gap-2.5 cursor-pointer"
+          >
+            <CreditCardIcon size={14} className="text-[#0F294A] shrink-0" />
+            <span>Catat Pembayaran</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setVoucherModalStudent(studentMenu.student);
+              setStudentMenu(null);
+            }}
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#111827] hover:bg-[#F7F6F2] flex items-center gap-2.5 cursor-pointer"
+          >
+            <Ticket size={14} strokeWidth={1.7} className="text-[#0F766E] shrink-0" />
+            <span>
+              Promo &amp; Voucher (
+              {Array.isArray(studentMenu.student.user?.vouchers)
+                ? studentMenu.student.user.vouchers.length
+                : 0}
+              )
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setEditStudentTarget(studentMenu.student);
+              setStudentMenu(null);
+            }}
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#111827] hover:bg-[#F7F6F2] flex items-center gap-2.5 cursor-pointer"
+          >
+            <Pencil size={14} strokeWidth={1.7} className="text-[#4B5563] shrink-0" />
+            <span>Edit Biodata Akun</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setSelectedStudentId(studentMenu.student.studentId);
+              setTab('academics');
+              setStudentMenu(null);
+            }}
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#111827] hover:bg-[#F7F6F2] flex items-center gap-2.5 cursor-pointer"
+          >
+            <BookOpenIcon size={14} className="text-[#4B5563] shrink-0" />
+            <span>Modul &amp; Tugas</span>
+          </button>
+
+          <div className="my-1 border-t border-[#E5E1D8]" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setDeleteTarget({ type: 'student', student: studentMenu.student });
+              setStudentMenu(null);
+            }}
+            className="w-full px-3 py-2 text-left text-[12.5px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2]/40 flex items-center gap-2.5 cursor-pointer"
+          >
+            <Trash2 size={14} strokeWidth={1.7} className="shrink-0" />
+            <span>Hapus Akun Siswa</span>
+          </button>
+        </div>
+      )}
 
       {lightboxMedia && (
         <div
