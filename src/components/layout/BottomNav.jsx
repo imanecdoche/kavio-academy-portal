@@ -1,4 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
+import { useApp } from '../../context/AppContext';
 import {
   HomeIcon,
   BookOpenIcon,
@@ -17,6 +18,9 @@ const navItems = [
 
 export default function BottomNav() {
   const { pathname } = useLocation();
+  const { tasks } = useApp();
+
+  const pendingTaskCount = (tasks || []).filter((t) => t.status === 'belum_dikirim').length;
 
   return (
     <nav
@@ -26,6 +30,7 @@ export default function BottomNav() {
       {navItems.map((item) => {
         const Icon = item.icon;
         const isActive = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
+        const showTaskBadge = item.to === '/tugas' && pendingTaskCount > 0;
 
         return (
           <NavLink
@@ -37,11 +42,21 @@ export default function BottomNav() {
             {isActive && (
               <span className="absolute top-0 w-8 h-0.5 bg-[#0F294A]" />
             )}
-            <Icon
-              size={20}
-              active={isActive}
-              className={isActive ? 'text-[#0F294A]' : 'text-[#6B7280]'}
-            />
+            <span className="relative inline-flex items-center justify-center">
+              <Icon
+                size={20}
+                active={isActive}
+                className={isActive ? 'text-[#0F294A]' : 'text-[#6B7280]'}
+              />
+              {showTaskBadge && (
+                <span
+                  aria-label={`${pendingTaskCount} tugas belum dikirim`}
+                  className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#B91C1C] text-white text-[9.5px] font-bold leading-none flex items-center justify-center ring-2 ring-white tabular-nums"
+                >
+                  {pendingTaskCount > 9 ? '9+' : pendingTaskCount}
+                </span>
+              )}
+            </span>
             <span
               className={`mt-1 text-[11px] font-semibold whitespace-nowrap ${
                 isActive ? 'text-[#0F294A]' : 'text-[#6B7280]'
