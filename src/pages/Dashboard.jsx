@@ -97,8 +97,8 @@ export default function Dashboard() {
   const todayKey = getTodayDateKey();
 
   const todaySession =
-    schedules.find((s) => s.dateKey === todayKey) ||
-    getNextUpcomingSession(schedules, todayKey) ||
+    schedules.find((s) => s.dateKey === todayKey && s.status !== 'selesai') ||
+    getNextUpcomingSession(schedules) ||
     schedules[0];
   const isSessionToday = todaySession?.dateKey === todayKey;
 

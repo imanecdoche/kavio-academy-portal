@@ -33,11 +33,8 @@ export function countCompletedSessions(schedules = []) {
   return schedules.filter(isSessionCompleted).length;
 }
 
-export function getNextUpcomingSession(schedules = [], todayKey = getTodayDateKey()) {
+export function getNextUpcomingSession(schedules = []) {
   return (
-    [...schedules]
-      .filter((s) => !isSessionCompleted(s) && String(s.dateKey || '') >= todayKey)
-      .sort((a, b) => String(a.dateKey || '').localeCompare(String(b.dateKey || '')))[0] ||
     [...schedules]
       .filter((s) => !isSessionCompleted(s))
       .sort((a, b) => String(a.dateKey || '').localeCompare(String(b.dateKey || '')))[0] ||

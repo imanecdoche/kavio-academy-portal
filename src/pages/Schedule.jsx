@@ -63,13 +63,13 @@ export default function Schedule() {
   }, [schedules]);
 
   const nextSession = useMemo(
-    () => getNextUpcomingSession(schedules, todayKey),
-    [schedules, todayKey]
+    () => getNextUpcomingSession(schedules),
+    [schedules]
   );
 
   const nextSessionId = nextSession?.id || null;
   const preferredDefaultKey = useMemo(() => {
-    const todayMatch = schedules.find((s) => s.dateKey === todayKey);
+    const todayMatch = schedules.find((s) => s.dateKey === todayKey && !isSessionCompleted(s));
     if (todayMatch) return todayMatch.dateKey;
     return nextSession?.dateKey || sessionDays[0]?.key || todayKey;
   }, [schedules, nextSession, sessionDays, todayKey]);
@@ -139,8 +139,7 @@ export default function Schedule() {
     Boolean(activeSession) &&
     activeSession.id === nextSessionId &&
     !isActiveCompleted &&
-    !isActiveWaiting &&
-    activeSession.dateKey >= todayKey;
+    !isActiveWaiting;
 
   return (
     <motion.div
@@ -355,7 +354,7 @@ export default function Schedule() {
                     </p>
                   )}
 
-                  {!isWaiting && !isCompleted && session.id === nextSessionId && session.dateKey >= todayKey && (
+                  {!isWaiting && !isCompleted && session.id === nextSessionId && (
                     <button
                       type="button"
                       onClick={() => setRescheduleTarget(session)}
