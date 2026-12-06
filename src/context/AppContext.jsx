@@ -71,6 +71,23 @@ export function AppProvider({ children }) {
 
   const pushSupported = isPushSupported();
 
+  const showToast = useCallback((message, type = 'success') => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToast({ id: Date.now(), message, type });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+    }, 3200);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToast(null);
+  }, []);
+
   useEffect(() => {
     if (!firebaseUser) {
       setPushEnabled(false);
@@ -150,23 +167,6 @@ export function AppProvider({ children }) {
     }
   }, [firebaseUser]);
 
-  const showToast = useCallback((message, type = 'success') => {
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    setToast({ id: Date.now(), message, type });
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null);
-    }, 3200);
-  }, []);
-
-  const dismissToast = useCallback(() => {
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    setToast(null);
-  }, []);
-
   const lockScroll = useCallback(() => {
     setModalLockCount((c) => c + 1);
   }, []);
@@ -190,7 +190,6 @@ export function AppProvider({ children }) {
 
       if (fbUser) {
         setIsAuthenticated(true);
-        setShowLoginPromoSplash(true);
         if (isAdminEmail(fbUser.email || '')) {
           setRole('admin');
           return;
@@ -248,7 +247,6 @@ export function AppProvider({ children }) {
         if (isAdminEmail(authIdentifier)) {
           setRole('admin');
           setIsAuthenticated(true);
-        setShowLoginPromoSplash(true);
           showToast('Selamat datang di KAVIO Admin Desktop!', 'success');
           return true;
         }
