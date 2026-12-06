@@ -59,6 +59,8 @@ rules_version = '2';
 //   - instructions: string (optional, 0..2000 chars)
 //   - submittedAnswer: string | null (optional, 0..5000 chars)
 //   - fileName: string | null (optional, 0..255 chars)
+//   - attachmentData: string | null (optional, 0..900000 chars)
+//   - attachmentType: string | null (optional, 0..100 chars)
 //   - submittedAt: timestamp (optional)
 //   - updatedAt: timestamp (optional)
 //
@@ -328,7 +330,8 @@ service cloud.firestore {
     function isValidTask(data) {
       return hasOnlyAllowedFields(data, [
           'id', 'title', 'module', 'due', 'status', 'score', 'feedback',
-          'instructions', 'submittedAnswer', 'fileName', 'submittedAt', 'updatedAt'
+          'instructions', 'submittedAnswer', 'fileName', 'attachmentData',
+          'attachmentType', 'submittedAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['title', 'module', 'due', 'status']) &&
         isValidOptionalString(data, 'id', 1, 64) &&
@@ -342,6 +345,8 @@ service cloud.firestore {
         isValidOptionalString(data, 'instructions', 0, 2000) &&
         isValidNullableString(data, 'submittedAnswer', 0, 5000) &&
         isValidNullableString(data, 'fileName', 0, 255) &&
+        isValidNullableString(data, 'attachmentData', 0, 900000) &&
+        isValidNullableString(data, 'attachmentType', 0, 100) &&
         isValidOptionalTimestamp(data, 'submittedAt') &&
         isValidOptionalTimestamp(data, 'updatedAt');
     }

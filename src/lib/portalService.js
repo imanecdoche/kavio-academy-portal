@@ -290,13 +290,21 @@ export function subscribePortalData(
   };
 }
 
-export async function syncSubmitTask(uid, taskId, { answerText, fileName }, nextTasksCompleted, currentStats) {
+export async function syncSubmitTask(
+  uid,
+  taskId,
+  { answerText, fileName, attachmentData, attachmentType },
+  nextTasksCompleted,
+  currentStats
+) {
   const batch = writeBatch(db);
   batch.update(doc(db, 'users', uid, 'tasks', taskId), {
     status: 'dikirim',
     due: 'Baru saja dikirim',
     submittedAnswer: answerText || `Lampiran: ${fileName}`,
     fileName: fileName || null,
+    attachmentData: attachmentData || null,
+    attachmentType: attachmentType || null,
     submittedAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });

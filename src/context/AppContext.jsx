@@ -220,8 +220,12 @@ export function AppProvider({ children }) {
   }, [showToast]);
 
   const submitTask = useCallback(
-    (taskId, { answerText, fileName }) => {
-      const nextCompleted = Math.min(user.stats.tasksTotal, user.stats.tasksCompleted + 1);
+    (taskId, { answerText, fileName, attachmentData, attachmentType }) => {
+      const targetTask = tasks.find((t) => t.id === taskId);
+      const shouldIncrement = targetTask?.status === 'belum_dikirim';
+      const nextCompleted = shouldIncrement
+        ? Math.min(user.stats.tasksTotal, user.stats.tasksCompleted + 1)
+        : user.stats.tasksCompleted;
 
       setTasks((prev) =>
         prev.map((t) => {
@@ -232,6 +236,8 @@ export function AppProvider({ children }) {
             due: 'Baru saja dikirim',
             submittedAnswer: answerText || `Lampiran: ${fileName}`,
             fileName: fileName || null,
+            attachmentData: attachmentData || null,
+            attachmentType: attachmentType || null,
           };
         })
       );
@@ -248,7 +254,7 @@ export function AppProvider({ children }) {
         syncSubmitTask(
           firebaseUser.uid,
           taskId,
-          { answerText, fileName },
+          { answerText, fileName, attachmentData, attachmentType },
           nextCompleted,
           user.stats
         ).catch((err) => console.warn('Firestore submitTask error:', err));
@@ -256,7 +262,7 @@ export function AppProvider({ children }) {
 
       showToast('Tugas berhasil dikirim ke Kak Argon!', 'success');
     },
-    [firebaseUser, user.stats, showToast]
+    [firebaseUser, tasks, user.stats, showToast]
   );
 
   const rescheduleSession = useCallback(

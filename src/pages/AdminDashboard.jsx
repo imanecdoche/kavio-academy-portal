@@ -27,6 +27,7 @@ import {
   formatIDR,
 } from '../data/packageCatalog';
 import { getTodayDateKey, countCompletedSessions } from '../lib/scheduleUtils';
+import { isImageAttachment, openAttachmentInNewTab } from '../lib/mediaUtils';
 import {
   fetchAllStudentRecords,
   adminVerifyPayment,
@@ -174,6 +175,7 @@ export default function AdminDashboard() {
   const [paymentModalStudent, setPaymentModalStudent] = useState(null);
   const [createStudentOpen, setCreateStudentOpen] = useState(false);
   const [taskModalStudent, setTaskModalStudent] = useState(null);
+  const [lightboxMedia, setLightboxMedia] = useState(null);
 
   // Inline editing drafts
   const [gradeDrafts, setGradeDrafts] = useState({});
@@ -1119,11 +1121,90 @@ export default function AdminDashboard() {
                               </div>
 
                               {task.submittedAnswer && (
-                                <div className="p-3 rounded-xl bg-white text-[12.5px] text-[#334155]">
-                                  <p className="text-[11px] font-bold text-[#64748B] uppercase">
-                                    Jawaban Siswa:
-                                  </p>
-                                  <p className="mt-1">{task.submittedAnswer}</p>
+                                <div className="p-3 rounded-xl bg-white text-[12.5px] text-[#334155] space-y-2.5">
+                                  <div>
+                                    <p className="text-[11px] font-bold text-[#64748B] uppercase">
+                                      Jawaban Siswa:
+                                    </p>
+                                    <p className="mt-1">{task.submittedAnswer}</p>
+                                  </div>
+
+                                  {task.attachmentData ? (
+                                    isImageAttachment(task) ? (
+                                      <div className="space-y-1.5">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setLightboxMedia({
+                                              title: task.title,
+                                              fileName: task.fileName || 'foto-jawaban.jpg',
+                                              dataUrl: task.attachmentData,
+                                            })
+                                          }
+                                          className="block w-full rounded-xl overflow-hidden bg-slate-100 hover:opacity-95 transition cursor-zoom-in"
+                                        >
+                                          <img
+                                            src={task.attachmentData}
+                                            alt={task.fileName || 'Foto jawaban siswa'}
+                                            className="w-full max-h-60 object-contain mx-auto"
+                                          />
+                                        </button>
+                                        <div className="flex items-center justify-between text-[11.5px] text-[#64748B]">
+                                          <span className="truncate">{task.fileName}</span>
+                                          <div className="flex items-center gap-3 shrink-0">
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setLightboxMedia({
+                                                  title: task.title,
+                                                  fileName: task.fileName || 'foto-jawaban.jpg',
+                                                  dataUrl: task.attachmentData,
+                                                })
+                                              }
+                                              className="font-bold text-[#2563EB] hover:underline cursor-pointer"
+                                            >
+                                              Perbesar Foto
+                                            </button>
+                                            <a
+                                              href={task.attachmentData}
+                                              download={task.fileName || 'jawaban-siswa.jpg'}
+                                              className="font-bold text-[#0F294A] hover:underline"
+                                            >
+                                              Unduh
+                                            </a>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                                        <span className="text-[12px] font-semibold text-[#0F172A] truncate">
+                                          {task.fileName || 'Lampiran Dokumen PDF'}
+                                        </span>
+                                        <div className="flex items-center gap-3 shrink-0">
+                                          <button
+                                            type="button"
+                                            onClick={() => openAttachmentInNewTab(task.attachmentData)}
+                                            className="text-[12px] font-bold text-[#2563EB] hover:underline cursor-pointer"
+                                          >
+                                            Buka PDF
+                                          </button>
+                                          <a
+                                            href={task.attachmentData}
+                                            download={task.fileName || 'lampiran.pdf'}
+                                            className="text-[12px] font-bold text-[#0F294A] hover:underline"
+                                          >
+                                            Unduh
+                                          </a>
+                                        </div>
+                                      </div>
+                                    )
+                                  ) : (
+                                    task.fileName && (
+                                      <p className="text-[11px] text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg">
+                                        Media foto tidak tersimpan pada kiriman lama ({task.fileName}). Unggah ulang tugas baru untuk melihat foto di sini.
+                                      </p>
+                                    )
+                                  )}
                                 </div>
                               )}
 
@@ -1197,6 +1278,51 @@ export default function AdminDashboard() {
         onCreated={loadData}
         showToast={showToast}
       />
+
+      {lightboxMedia && (
+        <div
+          onClick={() => setLightboxMedia(null)}
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-8"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
+          >
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <h3 className="text-[16px] font-bold text-[#0F172A] truncate">
+                  {lightboxMedia.title}
+                </h3>
+                <p className="text-[12px] text-[#64748B] truncate">{lightboxMedia.fileName}</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={lightboxMedia.dataUrl}
+                  download={lightboxMedia.fileName}
+                  className="px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12.5px] font-bold"
+                >
+                  Unduh Foto
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxMedia(null)}
+                  className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#0F172A] cursor-pointer"
+                  aria-label="Tutup pratinjau"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="p-4 bg-slate-900 flex-1 overflow-auto flex items-center justify-center">
+              <img
+                src={lightboxMedia.dataUrl}
+                alt={lightboxMedia.fileName}
+                className="max-w-full max-h-[75vh] object-contain rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

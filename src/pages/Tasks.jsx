@@ -12,6 +12,7 @@ import ProgressBar from '../components/ui/ProgressBar';
 import BottomSheet from '../components/ui/BottomSheet';
 import SubmitTaskModal from '../components/modals/SubmitTaskModal';
 import { useApp } from '../context/AppContext';
+import { isImageAttachment, openAttachmentInNewTab } from '../lib/mediaUtils';
 
 const filterOptions = [
   { id: 'semua', label: 'Semua' },
@@ -134,10 +135,10 @@ export default function Tasks() {
                   show: { opacity: 1, y: 0 },
                 }}
                 onClick={() => {
-                  if (isGraded) setDetailTarget(task);
+                  if (isGraded || isSubmitted) setDetailTarget(task);
                 }}
                 className={`rounded-2xl bg-white border border-slate-200/90 p-4 shadow-xs space-y-3 ${
-                  isGraded ? 'cursor-pointer hover:border-slate-300 transition' : ''
+                  isGraded || isSubmitted ? 'cursor-pointer hover:border-slate-300 transition' : ''
                 }`}
               >
                 <div>
@@ -214,27 +215,29 @@ export default function Tasks() {
         task={submitTarget}
       />
 
-      {/* Modal Detail Nilai & Feedback Guru */}
+      {/* Modal Detail Tugas / Nilai & Feedback Guru */}
       <BottomSheet
         isOpen={Boolean(detailTarget)}
         onClose={() => setDetailTarget(null)}
-        title="Detail Nilai & Feedback Guru"
+        title={detailTarget?.status === 'dinilai' ? 'Detail Nilai & Feedback Guru' : 'Detail Tugas Terkirim'}
         subtitle={detailTarget?.title}
       >
         {detailTarget && (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
-              <div>
-                <p className="text-[12px] font-medium text-emerald-800">Nilai Akhir</p>
-                <p className="text-[24px] font-extrabold text-emerald-900">
-                  {detailTarget.score} <span className="text-[14px] font-semibold">/ 100</span>
-                </p>
+            {detailTarget.status === 'dinilai' && (
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                <div>
+                  <p className="text-[12px] font-medium text-emerald-800">Nilai Akhir</p>
+                  <p className="text-[24px] font-extrabold text-emerald-900">
+                    {detailTarget.score} <span className="text-[14px] font-semibold">/ 100</span>
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600 text-white text-[12px] font-semibold">
+                  <CheckCircle2 size={14} />
+                  Dinilai
+                </span>
               </div>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600 text-white text-[12px] font-semibold">
-                <CheckCircle2 size={14} />
-                Dinilai
-              </span>
-            </div>
+            )}
 
             {detailTarget.submittedAnswer && (
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
@@ -245,15 +248,39 @@ export default function Tasks() {
               </div>
             )}
 
-            <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-1.5">
-              <p className="text-[12px] font-bold text-[#0F294A] flex items-center gap-1.5">
-                <MessageSquareQuote size={14} className="text-[#2563EB]" />
-                Feedback {user.teacherName}
-              </p>
-              <p className="text-[13px] text-[#0F172A] leading-relaxed">
-                {detailTarget.feedback}
-              </p>
-            </div>
+            {detailTarget.attachmentData && (
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <p className="text-[11.5px] font-bold text-[#0F172A]">Lampiran Media</p>
+                {isImageAttachment(detailTarget) ? (
+                  <img
+                    src={detailTarget.attachmentData}
+                    alt={detailTarget.fileName || 'Lampiran jawaban'}
+                    onClick={() => openAttachmentInNewTab(detailTarget.attachmentData)}
+                    className="w-full max-h-64 object-contain rounded-xl bg-white cursor-pointer"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openAttachmentInNewTab(detailTarget.attachmentData)}
+                    className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-[12.5px] font-bold text-[#2563EB]"
+                  >
+                    Buka Dokumen ({detailTarget.fileName || 'Lampiran PDF'})
+                  </button>
+                )}
+              </div>
+            )}
+
+            {detailTarget.feedback && (
+              <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-1.5">
+                <p className="text-[12px] font-bold text-[#0F294A] flex items-center gap-1.5">
+                  <MessageSquareQuote size={14} className="text-[#2563EB]" />
+                  Feedback {user.teacherName}
+                </p>
+                <p className="text-[13px] text-[#0F172A] leading-relaxed">
+                  {detailTarget.feedback}
+                </p>
+              </div>
+            )}
           </div>
         )}
       </BottomSheet>
