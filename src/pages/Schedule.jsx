@@ -6,6 +6,12 @@ import TopHeader from '../components/layout/TopHeader';
 import RescheduleModal from '../components/modals/RescheduleModal';
 import { useApp } from '../context/AppContext';
 import { getMergedScheduleNotifications } from '../lib/notificationUtils';
+import {
+  getTodayDateKey,
+  isSessionCompleted,
+  isSessionWaiting,
+  getNextUpcomingSession,
+} from '../lib/scheduleUtils';
 
 const MONTH_SHORT_MAP = [
   'Jan',
@@ -21,14 +27,6 @@ const MONTH_SHORT_MAP = [
   'Nov',
   'Des',
 ];
-
-function getTodayDateKey() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 function getDayCardMeta(dateKey, dateLabel) {
   const [y, m, d] = dateKey.split('-').map(Number);
@@ -64,11 +62,10 @@ export default function Schedule() {
     return list.sort((a, b) => a.key.localeCompare(b.key));
   }, [schedules]);
 
-  const nextSession = useMemo(() => {
-    return schedules
-      .filter((s) => s.status !== 'selesai' && s.dateKey >= todayKey)
-      .sort((a, b) => a.dateKey.localeCompare(b.dateKey))[0] || null;
-  }, [schedules, todayKey]);
+  const nextSession = useMemo(
+    () => getNextUpcomingSession(schedules, todayKey),
+    [schedules, todayKey]
+  );
 
   const nextSessionId = nextSession?.id || null;
   const preferredDefaultKey = useMemo(() => {
@@ -136,12 +133,14 @@ export default function Schedule() {
   }, [schedules]);
 
   const isSelectedActuallyToday = activeSession?.dateKey === todayKey;
-  const isActiveCompleted =
-    activeSession &&
-    (activeSession.status === 'selesai' || activeSession.dateKey < todayKey);
-  const isActiveWaiting = activeSession?.status === 'menunggu_konfirmasi';
+  const isActiveCompleted = isSessionCompleted(activeSession);
+  const isActiveWaiting = isSessionWaiting(activeSession);
   const canRescheduleActive =
-    Boolean(activeSession) && activeSession.id === nextSessionId && !isActiveWaiting;
+    Boolean(activeSession) &&
+    activeSession.id === nextSessionId &&
+    !isActiveCompleted &&
+    !isActiveWaiting &&
+    activeSession.dateKey >= todayKey;
 
   return (
     <motion.div
@@ -190,8 +189,7 @@ export default function Schedule() {
             {sessionDays.map((day) => {
               const active = selectedDay === day.key;
               const daySession = schedules.find((s) => s.dateKey === day.key);
-              const isDayCompleted =
-                daySession && (daySession.status === 'selesai' || daySession.dateKey < todayKey);
+              const isDayCompleted = isSessionCompleted(daySession);
               const isDayNext = daySession && daySession.id === nextSessionId;
 
               let colorStyle =
@@ -313,8 +311,8 @@ export default function Schedule() {
             className="space-y-2.5"
           >
             {allSchedulesSorted.map((session) => {
-              const isWaiting = session.status === 'menunggu_konfirmasi';
-              const isCompleted = session.status === 'selesai' || session.dateKey < todayKey;
+              const isWaiting = isSessionWaiting(session);
+              const isCompleted = isSessionCompleted(session);
 
               return (
                 <motion.div
@@ -357,7 +355,7 @@ export default function Schedule() {
                     </p>
                   )}
 
-                  {!isWaiting && !isCompleted && session.id === nextSessionId && (
+                  {!isWaiting && !isCompleted && session.id === nextSessionId && session.dateKey >= todayKey && (
                     <button
                       type="button"
                       onClick={() => setRescheduleTarget(session)}

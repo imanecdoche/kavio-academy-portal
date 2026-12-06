@@ -26,6 +26,7 @@ import {
   DURATION_PACKAGES,
   formatIDR,
 } from '../data/packageCatalog';
+import { getTodayDateKey, countCompletedSessions } from '../lib/scheduleUtils';
 import {
   fetchAllStudentRecords,
   adminVerifyPayment,
@@ -663,7 +664,13 @@ export default function AdminDashboard() {
                           </p>
                         </td>
                         <td className="py-4 px-4 font-semibold text-[#0F172A]">
-                          {pkg ? `${pkg.completedSessions} / ${pkg.totalSessions} Sesi` : '-'}
+                          {pkg
+                            ? `${
+                                s.schedules.length > 0
+                                  ? countCompletedSessions(s.schedules)
+                                  : pkg.completedSessions
+                              } / ${pkg.totalSessions} Sesi`
+                            : '-'}
                         </td>
                         <td className="py-4 px-4">
                           <span
@@ -901,46 +908,60 @@ export default function AdminDashboard() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-[13px]">
-                      {activeStudent.schedules.map((sch) => (
-                        <tr key={sch.id} className="hover:bg-slate-50/70">
-                          <td className="py-3.5 px-6">
-                            <p className="font-bold text-[#0F172A]">{sch.dateLabel}</p>
-                            <p className="text-[11.5px] text-[#64748B]">{sch.time}</p>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <p className="font-bold text-[#0F294A]">{sch.title}</p>
-                            <p className="text-[11.5px] text-[#64748B]">{sch.topic}</p>
-                          </td>
-                          <td className="py-3.5 px-4 text-[#475569]">
-                            {sch.teacher} • {sch.location}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span
-                              className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold capitalize ${statusPill(
-                                sch.status
-                              )}`}
-                            >
-                              {sch.status.replace('_', ' ')}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-6 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleSchedule(activeStudent, sch)}
-                              className={`px-3.5 py-1.5 rounded-xl text-[12px] font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-                                sch.status === 'selesai'
-                                  ? 'bg-slate-100 hover:bg-slate-200 text-[#475569]'
-                                  : 'bg-[#10B981] hover:bg-[#059669] text-white'
-                              }`}
-                            >
-                              <CheckCircle2 size={14} />
-                              <span>
-                                {sch.status === 'selesai' ? 'Batalkan Selesai' : 'Tandai Selesai'}
+                      {activeStudent.schedules.map((sch) => {
+                        const isOverdueUnmarked =
+                          sch.status === 'terjadwal' &&
+                          String(sch.dateKey || '') < getTodayDateKey();
+                        return (
+                          <tr key={sch.id} className="hover:bg-slate-50/70">
+                            <td className="py-3.5 px-6">
+                              <p className="font-bold text-[#0F172A]">{sch.dateLabel}</p>
+                              <p className="text-[11.5px] text-[#64748B]">{sch.time}</p>
+                              {isOverdueUnmarked && (
+                                <p className="text-[11px] font-semibold text-amber-700 mt-0.5">
+                                  Lewat tanggal • Belum ditandai selesai
+                                </p>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <p className="font-bold text-[#0F294A]">{sch.title}</p>
+                              <p className="text-[11.5px] text-[#64748B]">{sch.topic}</p>
+                            </td>
+                            <td className="py-3.5 px-4 text-[#475569]">
+                              {sch.teacher} • {sch.location}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <span
+                                className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold capitalize ${statusPill(
+                                  sch.status
+                                )}`}
+                              >
+                                {sch.status === 'selesai'
+                                  ? 'Selesai'
+                                  : sch.status === 'menunggu_konfirmasi'
+                                  ? 'Menunggu Konfirmasi'
+                                  : 'Terjadwal'}
                               </span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td className="py-3.5 px-6 text-right">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSchedule(activeStudent, sch)}
+                                className={`px-3.5 py-1.5 rounded-xl text-[12px] font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                                  sch.status === 'selesai'
+                                    ? 'bg-slate-100 hover:bg-slate-200 text-[#475569]'
+                                    : 'bg-[#10B981] hover:bg-[#059669] text-white'
+                                }`}
+                              >
+                                <CheckCircle2 size={14} />
+                                <span>
+                                  {sch.status === 'selesai' ? 'Batalkan Selesai' : 'Tandai Selesai'}
+                                </span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

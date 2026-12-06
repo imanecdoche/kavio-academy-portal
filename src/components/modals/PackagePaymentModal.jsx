@@ -12,6 +12,7 @@ import {
 import SlideOverPanel from '../ui/SlideOverPanel';
 import WhatsAppIcon from '../ui/WhatsAppIcon';
 import { useApp } from '../../context/AppContext';
+import { countCompletedSessions } from '../../lib/scheduleUtils';
 import {
   PACKAGE_TIERS,
   DURATION_PACKAGES,
@@ -43,7 +44,7 @@ export default function PackagePaymentModal({
   initialTab = 'ringkasan',
   initialActionType = 'perpanjang',
 }) {
-  const { user, role, payments, showToast, submitPackageAction } = useApp();
+  const { user, role, schedules, payments, showToast, submitPackageAction } = useApp();
   const isWali = role === 'wali';
 
   const pkg = user.activePackage || {
@@ -122,9 +123,11 @@ export default function PackagePaymentModal({
   };
 
   const billingBadge = statusLabelMap(pkg.billingStatus);
+  const completedSessionsCount =
+    schedules.length > 0 ? countCompletedSessions(schedules) : pkg.completedSessions || 0;
   const sessionProgressPct =
     pkg.totalSessions > 0
-      ? Math.min(100, Math.round((pkg.completedSessions / pkg.totalSessions) * 100))
+      ? Math.min(100, Math.round((completedSessionsCount / pkg.totalSessions) * 100))
       : 0;
 
   return (
@@ -284,7 +287,7 @@ export default function PackagePaymentModal({
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center justify-between text-[11.5px] text-slate-200">
                   <span>
-                    Pemakaian Sesi: <strong className="text-white">{pkg.completedSessions}</strong> /{' '}
+                    Pemakaian Sesi: <strong className="text-white">{completedSessionsCount}</strong> /{' '}
                     {pkg.totalSessions} Sesi
                   </span>
                   <span className="font-bold text-white tabular-nums">{sessionProgressPct}%</span>

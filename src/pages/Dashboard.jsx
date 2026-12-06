@@ -9,6 +9,11 @@ import {
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
 import { useApp } from '../context/AppContext';
 import { PACKAGE_TIERS, DURATION_PACKAGES, formatIDR } from '../data/packageCatalog';
+import {
+  getTodayDateKey,
+  countCompletedSessions,
+  getNextUpcomingSession,
+} from '../lib/scheduleUtils';
 import ProgressBar from '../components/ui/ProgressBar';
 import GuardianStatusPill from '../components/ui/GuardianStatusPill';
 import AnimatedFlameIcon from '../components/ui/AnimatedFlameIcon';
@@ -89,21 +94,16 @@ export default function Dashboard() {
   const activeTier = PACKAGE_TIERS[activePkg.tierCode] || PACKAGE_TIERS.GROW;
   const activeDuration = DURATION_PACKAGES[activePkg.durationCode] || DURATION_PACKAGES.FOUNDATION;
 
-  const now = new Date();
-  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-    now.getDate()
-  ).padStart(2, '0')}`;
+  const todayKey = getTodayDateKey();
 
   const todaySession =
     schedules.find((s) => s.dateKey === todayKey) ||
-    schedules.find((s) => s.status !== 'selesai' && s.dateKey >= todayKey) ||
+    getNextUpcomingSession(schedules, todayKey) ||
     schedules[0];
   const isSessionToday = todaySession?.dateKey === todayKey;
 
   const totalSessions = schedules.length;
-  const completedSessions = schedules.filter(
-    (s) => s.status === 'selesai' || s.dateKey < todayKey
-  ).length;
+  const completedSessions = countCompletedSessions(schedules);
   const guidanceProgressPct =
     totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
 

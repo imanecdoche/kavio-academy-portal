@@ -12,6 +12,7 @@ import {
   formatIDR,
 } from '../data/packageCatalog';
 import { toFirebaseAuthEmail, normalizePhone } from './phoneAuth';
+import { parseIndonesianDateToKey } from './scheduleUtils';
 
 export const ADMIN_EMAIL = 'admin@kavio.id';
 
@@ -109,13 +110,29 @@ export async function fetchAllStudentRecords() {
       }
     }
 
-    // Merge schedules (prefer menunggu_konfirmasi > selesai > terjadwal)
+    // Merge schedules across linked accounts: newest updatedAt wins so Admin/Student toggles stay synced
+    const getUpdatedAtMs = (docData) => {
+      const ts = docData?.updatedAt;
+      if (!ts) return 0;
+      if (typeof ts.toMillis === 'function') return ts.toMillis();
+      if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+      return 0;
+    };
     const schRank = { terjadwal: 1, menunggu_konfirmasi: 3, selesai: 2 };
     const schMap = new Map();
     for (const acc of accounts) {
       for (const s of acc.schedules) {
         const prev = schMap.get(s.id);
-        if (!prev || (schRank[s.status] || 0) >= (schRank[prev.status] || 0)) {
+        if (!prev) {
+          schMap.set(s.id, s);
+          continue;
+        }
+        const sMs = getUpdatedAtMs(s);
+        const prevMs = getUpdatedAtMs(prev);
+        if (
+          sMs > prevMs ||
+          (sMs === prevMs && (schRank[s.status] || 0) >= (schRank[prev.status] || 0))
+        ) {
           schMap.set(s.id, s);
         }
       }
@@ -369,6 +386,7 @@ export async function adminResolveReschedule(student, schedule, decision = 'appr
   const updates =
     decision === 'approve' && info
       ? {
+          dateKey: parseIndonesianDateToKey(info.newDate, schedule.dateKey),
           dateLabel: info.newDate,
           shortTime: info.newSlot,
           time: info.newSlot,
