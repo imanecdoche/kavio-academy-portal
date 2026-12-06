@@ -1,67 +1,86 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { XIcon } from '../icons';
 import { useApp } from '../../context/AppContext';
 
-export default function BottomSheet({ isOpen, onClose, title, subtitle, children }) {
+export default function BottomSheet({
+  isOpen,
+  onClose,
+  title,
+  subtitle,
+  footer = null,
+  children,
+}) {
   const { lockScroll, unlockScroll } = useApp();
 
   useEffect(() => {
     if (!isOpen) return;
     lockScroll();
-    return () => unlockScroll();
-  }, [isOpen, lockScroll, unlockScroll]);
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      unlockScroll();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, lockScroll, unlockScroll, onClose]);
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-6">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
             onClick={onClose}
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/50"
           />
 
-          {/* Sheet / Modal Panel */}
           <motion.div
-            initial={{ y: '100%', opacity: 0.6 }}
+            role="dialog"
+            aria-modal="true"
+            initial={{ y: '100%', opacity: 0.9 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: '100%', opacity: 0 }}
-            transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-            className="relative w-full sm:max-w-[406px] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[88dvh] flex flex-col overflow-hidden z-10"
+            exit={{ y: '100%', opacity: 0.9 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="relative w-full max-h-[85dvh] md:max-h-[620px] md:w-[440px] bg-white rounded-t-2xl md:rounded-2xl border-t md:border border-[#E5E1D8] flex flex-col overflow-hidden z-10"
           >
-            {/* Drag handle on mobile */}
-            <div className="pt-2.5 pb-1 flex justify-center sm:hidden">
-              <div className="w-10 h-1 rounded-full bg-slate-300" />
-            </div>
-
-            {/* Header */}
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-start justify-between gap-3">
+            <div className="px-6 py-4 border-b border-[#E5E1D8] flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
-                <h2 className="text-[16px] font-bold text-[#0F172A] leading-snug">{title}</h2>
+                <h2 className="text-[16px] font-bold text-[#111827] leading-6 truncate">
+                  {title}
+                </h2>
                 {subtitle && (
-                  <p className="text-[12px] text-[#475569] mt-0.5 truncate">{subtitle}</p>
+                  <p className="text-[12px] text-[#4B5563] leading-4 mt-0.5 truncate">
+                    {subtitle}
+                  </p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup"
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0 transition"
+                className="w-10 h-10 -mr-2 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] flex items-center justify-center text-[#111827] shrink-0 transition-colors duration-150 cursor-pointer"
               >
-                <X size={17} />
+                <XIcon size={16} />
               </button>
             </div>
 
-            {/* Scrollable Body */}
-            <div className="p-5 overflow-y-auto no-scrollbar">{children}</div>
+            <div className="p-6 overflow-y-auto no-scrollbar flex-1">{children}</div>
+
+            {footer && (
+              <div className="sticky bottom-0 inset-x-0 z-10 bg-white border-t border-[#E5E1D8] p-4 shrink-0">
+                {footer}
+              </div>
+            )}
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

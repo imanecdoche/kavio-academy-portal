@@ -1,59 +1,33 @@
 @import "tailwindcss";
 
-:root {
-  /* Primary Brand */
-  --navy-primary: #0F294A;
-  --navy-dark: #0F172A;
-
-  /* Neutrals */
-  --bg-canvas: #F8FAFC;
-  --bg-surface: #FFFFFF;
-  --border-subtle: #E2E8F0;
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #94A3B8;
-
-  /* Semantic & Status Accents */
-  --accent-emerald: #10B981;
-  --accent-blue: #2563EB;
-  --accent-amber: #F59E0B;
-  --accent-amber-bg: #FEF3C7;
-  --accent-red: #EF4444;
+@theme {
+  --color-primary: #0f294a;
+  --color-on-primary: #ffffff;
+  --color-secondary: #4b5563;
+  --color-on-secondary: #ffffff;
+  --color-tertiary: #0f766e;
+  --color-on-tertiary: #ffffff;
+  --color-accent: #1d4ed8;
+  --color-on-accent: #ffffff;
+  --color-neutral: #f7f6f2;
+  --color-surface: #ffffff;
+  --color-surface-muted: #efece6;
+  --color-on-surface: #111827;
+  --color-border: #e5e1d8;
+  --color-danger: #b91c1c;
+  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 @layer base {
   html,
   body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: var(--text-primary);
-    background-color: #F8FAFC;
+    font-family: var(--font-sans);
+    color: var(--color-on-surface);
+    background-color: var(--color-neutral);
     -webkit-tap-highlight-color: transparent;
   }
-
-  @media (min-width: 640px) {
-    html,
-    body {
-      background-color: #111827;
-    }
-  }
 }
 
-/* Desktop subtle grid backdrop outside mobile app shell */
-.desktop-grid-backdrop {
-  background-color: #F8FAFC;
-}
-
-@media (min-width: 640px) {
-  .desktop-grid-backdrop {
-    background-color: #111827;
-    background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-    background-size: 28px 28px;
-  }
-}
-
-/* Hide scrollbars for horizontal pill strips while keeping touch scroll */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

@@ -1,19 +1,16 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import {
-  Search,
-  CheckCircle2,
-  Lock,
-  Clock,
-  X,
-} from 'lucide-react';
 import TopHeader from '../components/layout/TopHeader';
 import ProgressBar from '../components/ui/ProgressBar';
-import LogicBlocksIllustration from '../components/ui/LogicBlocksIllustration';
-import { Book3DIcon, Lock3DIcon } from '../components/ui/Module3DIcons';
 import ModuleDetailModal from '../components/modals/ModuleDetailModal';
 import { useApp } from '../context/AppContext';
+import {
+  BookOpenIcon,
+  LockIcon,
+  SearchIcon,
+  XIcon,
+  ChevronRightIcon,
+} from '../components/icons';
 
 const filterCategories = ['Semua', 'Logika Dasar', 'Tenses', 'PDF & Video'];
 
@@ -57,18 +54,14 @@ export default function Modules() {
 
   const handleCardClick = (mod) => {
     if (mod.status === 'terkunci') {
-      showToast('Selesaikan Modul 3 hingga 100% untuk membuka Modul 4.', 'info');
+      showToast('Selesaikan modul sebelumnya untuk membuka materi ini.', 'info');
       return;
     }
     setSelectedModule(mod);
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div>
       <TopHeader
         title="Modul Belajar"
         rightAction={
@@ -76,44 +69,31 @@ export default function Modules() {
             type="button"
             onClick={() => setShowSearch((s) => !s)}
             aria-label="Cari modul"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#0F172A] hover:bg-slate-200/60 transition"
+            className="w-10 h-10 -mr-2 rounded-xl flex items-center justify-center text-[#111827] hover:bg-[#EFECE6] transition-colors cursor-pointer"
           >
-            {showSearch ? <X size={19} /> : <Search size={19} />}
+            {showSearch ? <XIcon size={18} /> : <SearchIcon size={18} />}
           </button>
         }
       />
 
-      <div className="px-4 pt-3 pb-6">
-        {/* Interactive Search Bar (Zero-jump fixed-height collapse) */}
-        <motion.div
-          initial={false}
-          animate={{
-            height: showSearch ? 54 : 0,
-            opacity: showSearch ? 1 : 0,
-          }}
-          transition={{
-            height: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
-            opacity: { duration: 0.2, ease: 'easeOut' },
-          }}
-          className="overflow-hidden"
-        >
-          <div className="relative pb-3">
-            <Search
+      <div className="px-4 pt-4 pb-6 space-y-4">
+        {showSearch && (
+          <div className="relative">
+            <SearchIcon
               size={16}
-              className="absolute left-3.5 top-[21px] -translate-y-1/2 text-[#94A3B8]"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari judul modul atau topik..."
-              className="w-full h-[42px] pl-9 pr-3.5 rounded-xl border border-slate-200 bg-white text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0F294A]"
+              className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-[#E5E1D8] text-[13.5px] text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0F294A]"
             />
           </div>
-        </motion.div>
+        )}
 
-        <div className="space-y-4">
-        {/* Filter Category Pills */}
+        {/* Filter Category Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
           {filterCategories.map((cat) => {
             const active = activeFilter === cat;
@@ -122,125 +102,98 @@ export default function Modules() {
                 key={cat}
                 type="button"
                 onClick={() => setActiveFilter(cat)}
-                className={`relative px-3.5 py-2 rounded-full text-[12px] font-semibold transition whitespace-nowrap shrink-0 ${
+                className={`h-9 px-3.5 rounded-xl text-[12px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'text-white'
-                    : 'bg-white border border-slate-200 text-[#475569] hover:text-[#0F172A]'
+                    ? 'bg-[#0F294A] text-white'
+                    : 'bg-[#EFECE6] text-[#4B5563] hover:text-[#111827]'
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="moduleFilterPill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                    className="absolute inset-0 bg-[#0F294A] rounded-full"
-                  />
-                )}
-                <span className="relative z-10">{cat}</span>
+                {cat}
               </button>
             );
           })}
         </div>
 
-        {/* Level Banner Card */}
-        <section className="rounded-3xl bg-[#0F294A] text-white p-5 flex items-center justify-between gap-3 shadow-md">
-          <div className="flex-1 min-w-0">
-            <span className="text-[11px] font-semibold text-emerald-300 uppercase tracking-wider">
-              Metode Logika Balok
-            </span>
-            <h2 className="text-[18px] font-bold mt-0.5 leading-snug">
-              {user.level}: {user.levelTitle}
-            </h2>
-            <p className="text-[12px] text-slate-300 mt-1">{levelProgress}% Selesai</p>
-            <div className="mt-2.5">
-              <ProgressBar
-                value={levelProgress}
-                trackClassName="bg-white/15"
-                barClassName="bg-[#10B981]"
-              />
+        {/* Clean Editorial Level Progress Summary */}
+        <section className="rounded-2xl bg-white border border-[#E5E1D8] p-4 space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+                Metode Logika Balok
+              </p>
+              <h2 className="text-[16px] font-bold text-[#111827] mt-0.5 leading-5">
+                {user.level}: {user.levelTitle}
+              </h2>
             </div>
+            <span className="text-[18px] font-bold text-[#0F294A] tabular-nums whitespace-nowrap">
+              {levelProgress}%
+            </span>
           </div>
-          <LogicBlocksIllustration className="w-15 h-15 shrink-0" />
+          <ProgressBar value={levelProgress} barClassName="bg-[#0F294A]" />
         </section>
 
-        {/* Module Cards List */}
-        <motion.div
-          initial="hidden"
-          animate="show"
-          variants={{
-            hidden: {},
-            show: { transition: { staggerChildren: 0.05 } },
-          }}
-          className="space-y-3"
-        >
+        {/* Modules List */}
+        <div className="space-y-2">
           {filteredModules.map((mod) => {
             const isLocked = mod.status === 'terkunci';
             const isDone = mod.status === 'selesai';
 
             return (
-              <motion.button
+              <button
                 key={mod.id}
                 type="button"
-                variants={{
-                  hidden: { opacity: 0, y: 10 },
-                  show: { opacity: 1, y: 0 },
-                }}
-                whileTap={isLocked ? undefined : { scale: 0.985 }}
                 onClick={() => handleCardClick(mod)}
-                className={`w-full text-left rounded-2xl bg-white border border-slate-200/90 p-4 flex items-start gap-3.5 shadow-xs transition ${
-                  isLocked ? 'opacity-75 cursor-not-allowed' : 'hover:border-slate-300'
+                className={`w-full text-left rounded-2xl bg-white border border-[#E5E1D8] p-4 flex items-center gap-3 transition-colors ${
+                  isLocked
+                    ? 'opacity-65 cursor-not-allowed'
+                    : 'hover:bg-[#FCFBF8] active:scale-[0.99] cursor-pointer'
                 }`}
               >
-                {isLocked ? (
-                  <Lock3DIcon className="w-11 h-11 shrink-0" />
-                ) : (
-                  <Book3DIcon
-                    variant={isDone ? 'emerald' : 'blue'}
-                    className="w-11 h-11 shrink-0"
-                  />
-                )}
+                <span className="shrink-0 text-[#0F294A]">
+                  {isLocked ? (
+                    <LockIcon size={20} className="text-[#6B7280]" />
+                  ) : (
+                    <BookOpenIcon
+                      size={20}
+                      active={isDone}
+                      className={isDone ? 'text-[#0F766E]' : 'text-[#0F294A]'}
+                    />
+                  )}
+                </span>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-[14px] font-bold text-[#0F172A] leading-snug">
-                      {mod.title}
-                    </h3>
-                  </div>
-
-                  <div className="mt-2 flex items-center flex-wrap gap-1.5">
-                    {isDone && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold whitespace-nowrap">
-                        <CheckCircle2 size={12} />
-                        Selesai
-                      </span>
-                    )}
-                    {mod.status === 'berlangsung' && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#2563EB] text-[11px] font-semibold whitespace-nowrap">
-                        <Clock size={12} />
-                        Selanjutnya
-                      </span>
-                    )}
-                    {isLocked && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-[#64748B] text-[11px] font-semibold whitespace-nowrap">
-                        <Lock size={11} />
-                        Terkunci
-                      </span>
-                    )}
-
-                    <span className="text-[11px] font-medium text-[#64748B]">
-                      {mod.formats.join(' • ')}
+                  <h3 className="text-[14px] font-bold text-[#111827] leading-5 truncate">
+                    {mod.title}
+                  </h3>
+                  <div className="mt-1 flex items-center gap-2 text-[12px]">
+                    <span
+                      className={`font-semibold whitespace-nowrap ${
+                        isDone
+                          ? 'text-[#0F766E]'
+                          : mod.status === 'berlangsung'
+                          ? 'text-[#1D4ED8]'
+                          : 'text-[#6B7280]'
+                      }`}
+                    >
+                      {isDone ? 'Selesai' : mod.status === 'berlangsung' ? 'Berlangsung' : 'Terkunci'}
                     </span>
+                    <span className="text-[#9CA3AF]">•</span>
+                    <span className="text-[#4B5563] truncate">{mod.formats.join(' • ')}</span>
                   </div>
                 </div>
-              </motion.button>
+
+                {!isLocked && (
+                  <ChevronRightIcon size={16} className="text-[#6B7280] shrink-0" />
+                )}
+              </button>
             );
           })}
 
           {filteredModules.length === 0 && (
-            <div className="text-center py-10 text-[13px] text-[#64748B]">
+            <div className="rounded-2xl bg-white border border-[#E5E1D8] text-center py-10 px-4 text-[13px] text-[#4B5563]">
               Tidak ada modul yang sesuai dengan pencarian Anda.
             </div>
           )}
-        </motion.div>
         </div>
       </div>
 
@@ -249,6 +202,6 @@ export default function Modules() {
         onClose={() => setSelectedModule(null)}
         module={selectedModule}
       />
-    </motion.div>
+    </div>
   );
 }

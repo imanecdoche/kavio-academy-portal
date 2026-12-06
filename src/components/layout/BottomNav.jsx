@@ -1,13 +1,18 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Home, BookOpen, ClipboardCheck, Calendar, User } from 'lucide-react';
+import {
+  HomeIcon,
+  BookOpenIcon,
+  ClipboardCheckIcon,
+  CalendarIcon,
+  UserIcon,
+} from '../icons';
 
 const navItems = [
-  { to: '/', label: 'Beranda', icon: Home },
-  { to: '/modul', label: 'Modul', icon: BookOpen },
-  { to: '/tugas', label: 'Tugas', icon: ClipboardCheck },
-  { to: '/jadwal', label: 'Jadwal', icon: Calendar },
-  { to: '/profil', label: 'Profil', icon: User },
+  { to: '/', label: 'Beranda', icon: HomeIcon },
+  { to: '/modul', label: 'Modul', icon: BookOpenIcon },
+  { to: '/tugas', label: 'Tugas', icon: ClipboardCheckIcon },
+  { to: '/jadwal', label: 'Jadwal', icon: CalendarIcon },
+  { to: '/profil', label: 'Profil', icon: UserIcon },
 ];
 
 export default function BottomNav() {
@@ -16,7 +21,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="min-h-[68px] pb-[env(safe-area-inset-bottom)] shrink-0 w-full bg-white border-t border-slate-200 px-2 flex items-center justify-around z-30"
+      className="min-h-16 pb-[env(safe-area-inset-bottom)] shrink-0 w-full bg-white border-t border-[#E5E1D8] px-2 flex items-center justify-around z-30"
     >
       {navItems.map((item) => {
         const Icon = item.icon;
@@ -26,25 +31,20 @@ export default function BottomNav() {
           <NavLink
             key={item.to}
             to={item.to}
-            className="relative flex flex-col items-center justify-center flex-1 h-full py-1.5 select-none"
+            aria-current={isActive ? 'page' : undefined}
+            className="relative flex flex-col items-center justify-center flex-1 h-full py-2 select-none transition-colors duration-150"
           >
             {isActive && (
-              <motion.span
-                layoutId="bottomNavIndicator"
-                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute top-0 w-8 h-[3px] rounded-full bg-[#10B981]"
-              />
+              <span className="absolute top-0 w-8 h-0.5 bg-[#0F294A]" />
             )}
             <Icon
-              size={21}
-              strokeWidth={isActive ? 2.3 : 1.9}
-              className={`transition-colors duration-150 ${
-                isActive ? 'text-[#10B981]' : 'text-[#94A3B8]'
-              }`}
+              size={20}
+              active={isActive}
+              className={isActive ? 'text-[#0F294A]' : 'text-[#6B7280]'}
             />
             <span
-              className={`mt-1 text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 ${
-                isActive ? 'text-[#10B981]' : 'text-[#64748B]'
+              className={`mt-1 text-[11px] font-semibold whitespace-nowrap ${
+                isActive ? 'text-[#0F294A]' : 'text-[#6B7280]'
               }`}
             >
               {item.label}

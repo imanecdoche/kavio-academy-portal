@@ -1,9 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Bell, Send, CheckCircle2, XCircle, CheckCheck } from 'lucide-react';
+import { Send, CheckCircle2, XCircle } from 'lucide-react';
 import TopHeader from '../components/layout/TopHeader';
 import { useApp } from '../context/AppContext';
 import { getMergedScheduleNotifications } from '../lib/notificationUtils';
+import { BellIcon, CheckIcon } from '../components/icons';
 
 const FILTERS = [
   { id: 'semua', label: 'Semua' },
@@ -17,23 +17,20 @@ function getTypeMeta(type) {
     return {
       label: 'Request Diterima',
       icon: CheckCircle2,
-      iconWrap: 'bg-[#ECFDF5] text-[#059669]',
-      badgeCls: 'bg-[#ECFDF5] text-[#047857]',
+      colorCls: 'text-[#0F766E]',
     };
   }
   if (type === 'reschedule_rejected') {
     return {
       label: 'Request Ditolak',
       icon: XCircle,
-      iconWrap: 'bg-red-50 text-[#DC2626]',
-      badgeCls: 'bg-red-50 text-[#B91C1C]',
+      colorCls: 'text-[#B91C1C]',
     };
   }
   return {
     label: 'Request Terkirim',
     icon: Send,
-    iconWrap: 'bg-[#EFF6FF] text-[#2563EB]',
-    badgeCls: 'bg-blue-50 text-[#1D4ED8]',
+    colorCls: 'text-[#1D4ED8]',
   };
 }
 
@@ -54,7 +51,6 @@ export default function ScheduleNotifications() {
     [notifications]
   );
 
-  // Mark persisted unread items as read shortly after entering notifications page
   useEffect(() => {
     if (unreadPersistedIds.length === 0) return;
     const timer = setTimeout(() => {
@@ -69,11 +65,7 @@ export default function ScheduleNotifications() {
   }, [mergedList, filter]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div>
       <TopHeader
         title="Notifikasi Jadwal"
         backTo="/jadwal"
@@ -82,17 +74,16 @@ export default function ScheduleNotifications() {
             <button
               type="button"
               onClick={() => markNotificationsRead(unreadPersistedIds)}
-              className="px-2.5 py-1.5 rounded-xl text-[11.5px] font-bold text-[#2563EB] hover:bg-blue-50 flex items-center gap-1 whitespace-nowrap transition cursor-pointer"
+              className="h-9 px-3 rounded-xl text-[12px] font-bold text-[#1D4ED8] hover:bg-[#EFECE6] flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
             >
-              <CheckCheck size={14} />
+              <CheckIcon size={16} />
               <span>Tandai Dibaca</span>
             </button>
           ) : null
         }
       />
 
-      <div className="px-4 pt-3 pb-8 space-y-4">
-        {/* Filter Bar */}
+      <div className="px-4 pt-4 pb-8 space-y-4">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
           {FILTERS.map((f) => {
             const active = filter === f.id;
@@ -106,10 +97,10 @@ export default function ScheduleNotifications() {
                 key={f.id}
                 type="button"
                 onClick={() => setFilter(f.id)}
-                className={`px-3.5 py-2 rounded-xl text-[12px] font-bold transition whitespace-nowrap cursor-pointer ${
+                className={`h-9 px-3.5 rounded-xl text-[12px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#0F294A] text-white shadow-xs'
-                    : 'bg-white text-[#475569] shadow-xs hover:text-[#0F172A]'
+                    ? 'bg-[#0F294A] text-white'
+                    : 'bg-[#EFECE6] text-[#4B5563] hover:text-[#111827]'
                 }`}
               >
                 {f.label} ({count})
@@ -118,16 +109,15 @@ export default function ScheduleNotifications() {
           })}
         </div>
 
-        {/* Notifications List */}
         {filteredItems.length === 0 ? (
-          <section className="rounded-3xl bg-white p-8 text-center shadow-[0_6px_20px_-6px_rgba(15,23,42,0.08)] space-y-2.5">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-[#64748B] flex items-center justify-center mx-auto">
-              <Bell size={22} />
+          <section className="rounded-2xl bg-white border border-[#E5E1D8] p-8 text-center space-y-2">
+            <div className="flex justify-center text-[#6B7280]">
+              <BellIcon size={24} />
             </div>
-            <h2 className="text-[15px] font-bold text-[#0F172A]">
+            <h2 className="text-[15px] font-bold text-[#111827]">
               Belum ada notifikasi jadwal
             </h2>
-            <p className="text-[12.5px] text-[#64748B] leading-relaxed">
+            <p className="text-[12.5px] text-[#4B5563] leading-5">
               Status pengajuan reschedule yang terkirim, diterima, maupun ditolak akan muncul di sini.
             </p>
           </section>
@@ -140,46 +130,36 @@ export default function ScheduleNotifications() {
               return (
                 <div
                   key={item.id}
-                  className="rounded-2xl bg-white p-4 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.08)] space-y-2.5"
+                  className={`rounded-2xl bg-white border p-4 space-y-3 ${
+                    !item.isRead
+                      ? 'border-[#0F294A] border-l-4'
+                      : 'border-[#E5E1D8]'
+                  }`}
                 >
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <div
-                        className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${meta.iconWrap}`}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-[11px] font-bold whitespace-nowrap ${meta.colorCls}`}
                       >
-                        <Icon size={18} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold whitespace-nowrap ${meta.badgeCls}`}
-                          >
-                            {meta.label}
-                          </span>
-                          {!item.isRead && (
-                            <span
-                              className="w-2 h-2 rounded-full bg-[#2563EB]"
-                              aria-label="Belum dibaca"
-                            />
-                          )}
-                        </div>
-                        <h3 className="text-[14px] font-bold text-[#0F172A] mt-1 leading-snug">
-                          {item.sessionTitle || item.title}
-                        </h3>
-                      </div>
+                        <Icon size={14} />
+                        <span>{meta.label}</span>
+                      </span>
+                      <h3 className="text-[14px] font-bold text-[#111827] mt-1 leading-5">
+                        {item.sessionTitle || item.title}
+                      </h3>
                     </div>
-                    <span className="text-[11px] font-medium text-[#64748B] whitespace-nowrap shrink-0">
+                    <span className="text-[11px] font-medium text-[#4B5563] whitespace-nowrap shrink-0">
                       {item.dateLabel}
                     </span>
                   </div>
 
-                  <p className="text-[12.5px] text-[#334155] leading-relaxed">{item.message}</p>
+                  <p className="text-[13px] text-[#374151] leading-5">{item.message}</p>
 
                   {(item.originalSchedule || item.requestedSchedule || item.reason) && (
-                    <div className="rounded-xl bg-slate-50 px-3 py-2 text-[11.5px] text-[#475569] space-y-1">
+                    <div className="rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] px-3 py-2.5 text-[12px] text-[#4B5563] space-y-1">
                       {item.originalSchedule && (
                         <p>
-                          Jadwal awal: <span className="font-semibold text-[#0F172A]">{item.originalSchedule}</span>
+                          Jadwal awal: <span className="font-semibold text-[#111827]">{item.originalSchedule}</span>
                         </p>
                       )}
                       {item.requestedSchedule && (
@@ -189,7 +169,7 @@ export default function ScheduleNotifications() {
                       )}
                       {item.reason && (
                         <p>
-                          Alasan: <span className="text-[#0F172A]">{item.reason}</span>
+                          Alasan: <span className="text-[#111827]">{item.reason}</span>
                         </p>
                       )}
                     </div>
@@ -200,6 +180,6 @@ export default function ScheduleNotifications() {
           </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }

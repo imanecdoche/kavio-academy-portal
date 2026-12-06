@@ -13,7 +13,6 @@ export default function AppShell({ children }) {
 
   const lenisRef = useLenis(scrollContainerRef, isScrollLocked || isAdminRoute);
 
-  // Scroll to top smoothly on route change
   useEffect(() => {
     if (isAdminRoute) {
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -28,7 +27,7 @@ export default function AppShell({ children }) {
 
   if (isAdminRoute) {
     return (
-      <div className="min-h-screen w-full bg-[#F8FAFC]">
+      <div className="min-h-screen w-full bg-[#F7F6F2] text-[#111827]">
         <Toast />
         {children}
       </div>
@@ -36,8 +35,8 @@ export default function AppShell({ children }) {
   }
 
   return (
-    <div className="desktop-grid-backdrop min-h-[100dvh] w-full flex items-center justify-center sm:p-3">
-      <div className="relative w-full h-[100dvh] sm:h-[calc(100dvh-24px)] sm:max-h-[880px] sm:max-w-[430px] bg-[#F8FAFC] sm:rounded-[28px] sm:shadow-2xl sm:border sm:border-slate-200/80 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] sm:pt-0">
+    <div className="min-h-[100dvh] w-full bg-[#F7F6F2] flex justify-center">
+      <div className="relative w-full h-[100dvh] sm:max-w-[430px] bg-[#F7F6F2] sm:border-x sm:border-[#E5E1D8] flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] sm:pt-0">
         <Toast />
 
         <div

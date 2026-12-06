@@ -2,12 +2,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  CalendarClock,
-  ShieldCheck,
-  Layers,
-  Lock,
-} from 'lucide-react';
+import { Clock, MapPin, ArrowUpRight, Video, FileText, Award } from 'lucide-react';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
 import { useApp } from '../context/AppContext';
 import { PACKAGE_TIERS, DURATION_PACKAGES, formatIDR } from '../data/packageCatalog';
@@ -17,50 +12,22 @@ import {
   getNextUpcomingSession,
 } from '../lib/scheduleUtils';
 import ProgressBar from '../components/ui/ProgressBar';
-import GuardianStatusPill from '../components/ui/GuardianStatusPill';
-import AnimatedFlameIcon from '../components/ui/AnimatedFlameIcon';
-import {
-  IconModulInteraktif,
-  IconLatihanSoal,
-  IconKirimTugas,
-  IconVideoBelajar,
-  IconDokumenPDF,
-  IconRaportProgres,
-} from '../components/ui/QuickMenuIcons';
 import RescheduleModal from '../components/modals/RescheduleModal';
 import RaportModal from '../components/modals/RaportModal';
+import {
+  BookOpenIcon,
+  ClipboardCheckIcon,
+  CalendarIcon,
+  LockIcon,
+} from '../components/icons';
 
 const quickMenus = [
-  {
-    label: 'Modul Interaktif',
-    to: '/modul?filter=interaktif',
-    icon: IconModulInteraktif,
-  },
-  {
-    label: 'Latihan Soal',
-    to: '/modul?filter=latihan',
-    icon: IconLatihanSoal,
-  },
-  {
-    label: 'Kirim Tugas',
-    to: '/tugas',
-    icon: IconKirimTugas,
-  },
-  {
-    label: 'Video Belajar',
-    to: '/modul?filter=video',
-    icon: IconVideoBelajar,
-  },
-  {
-    label: 'Dokumen PDF',
-    to: '/modul?filter=pdf',
-    icon: IconDokumenPDF,
-  },
-  {
-    label: 'Raport & Progres',
-    action: 'raport',
-    icon: IconRaportProgres,
-  },
+  { label: 'Modul Interaktif', to: '/modul?filter=interaktif', icon: BookOpenIcon },
+  { label: 'Latihan Soal', to: '/modul?filter=latihan', icon: ClipboardCheckIcon },
+  { label: 'Kirim Tugas', to: '/tugas', icon: ArrowUpRight },
+  { label: 'Video Belajar', to: '/modul?filter=video', icon: Video },
+  { label: 'Dokumen PDF', to: '/modul?filter=pdf', icon: FileText },
+  { label: 'Raport Progres', action: 'raport', icon: Award },
 ];
 
 export default function Dashboard() {
@@ -74,7 +41,14 @@ export default function Dashboard() {
   useEffect(() => {
     if (!maintenanceDialogOpen) return;
     lockScroll();
-    return () => unlockScroll();
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMaintenanceDialogOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      unlockScroll();
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [maintenanceDialogOpen, lockScroll, unlockScroll]);
 
   const activePkg = user.activePackage || {
@@ -94,7 +68,6 @@ export default function Dashboard() {
   const activeDuration = DURATION_PACKAGES[activePkg.durationCode] || DURATION_PACKAGES.FOUNDATION;
 
   const todayKey = getTodayDateKey();
-
   const todaySession =
     schedules.find((s) => s.dateKey === todayKey && s.status !== 'selesai') ||
     getNextUpcomingSession(schedules) ||
@@ -107,16 +80,18 @@ export default function Dashboard() {
     totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
 
   const isWali = role === 'wali';
+  const displayName = isWali ? user.guardianName : user.name;
+  const initials = displayName
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      className="px-4 pt-4 pb-6 space-y-4"
-    >
-      {/* Top App Bar */}
-      <header className="flex items-center justify-between gap-3">
+    <div className="px-4 pt-4 pb-6 space-y-4">
+      {/* Top Identity Header */}
+      <header className="flex items-center justify-between gap-3 py-1">
         <img
           src={logoNavy}
           alt="KAVIO Academy"
@@ -126,135 +101,131 @@ export default function Dashboard() {
         <button
           type="button"
           onClick={() => navigate('/profil')}
-          className="flex items-center gap-2.5 text-right min-w-0"
+          className="flex items-center gap-2.5 text-right min-w-0 cursor-pointer group"
         >
           <div className="min-w-0">
-            <p className="text-[13.5px] font-bold text-[#0F172A] truncate">
-              {isWali ? user.guardianName : user.name}
+            <p className="text-[13px] font-bold text-[#111827] truncate leading-4">
+              {displayName}
             </p>
-            <p className="text-[11px] font-medium text-[#475569] truncate">
-              {isWali ? `Wali • ${user.name}` : `Siswa • ${user.level}`}
+            <p className="text-[11px] font-medium text-[#4B5563] truncate leading-4">
+              {isWali ? `Wali ${user.name}` : user.level}
             </p>
           </div>
-          <div className="w-9 h-9 rounded-full bg-[#0F294A] text-white font-bold text-[13px] flex items-center justify-center shrink-0 ring-2 ring-slate-200">
-            {(isWali ? user.guardianName : user.name)
-              .split(' ')
-              .slice(0, 2)
-              .map((w) => w[0])
-              .join('')
-              .toUpperCase()}
+          <div className="w-10 h-10 rounded-xl bg-[#0F294A] text-white font-bold text-[13px] flex items-center justify-center shrink-0">
+            {initials}
           </div>
         </button>
       </header>
 
-      {/* Mode Pantauan Wali Murid Banner */}
-      {isWali && (
-        <div className="p-4 rounded-2xl bg-white shadow-[0_8px_24px_-6px_rgba(15,23,42,0.1)] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[12.5px] font-bold text-[#0F172A]">
-              Mode Pantauan Wali Murid — Ananda {user.name}
-            </p>
-            <p className="text-[11.5px] text-[#475569] mt-0.5 leading-snug">
-              Pantau kehadiran, nilai tugas, dan catatan pengajar secara real-time.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setRaportOpen(true)}
-            className="shrink-0 px-3.5 py-2 rounded-xl bg-[#0F294A] hover:bg-[#0F172A] text-white text-[11.5px] font-semibold transition whitespace-nowrap"
-          >
-            Catatan Guru
-          </button>
-        </div>
-      )}
-
-      {/* Status & Streak Strip */}
-      <div className="flex items-center justify-between gap-2 min-h-[28px]">
-        <GuardianStatusPill
-          text={isWali ? `Siswa: ${user.name}` : `Wali: ${user.guardianName}`}
-        />
-
-        <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF3C7] text-amber-900 text-[11px] font-bold whitespace-nowrap shrink-0">
-          <AnimatedFlameIcon className="w-4 h-4 shrink-0" />
-          <span>{user.streakDays} Hari Belajar</span>
-        </div>
+      {/* Editorial Context Bar */}
+      <div className="flex items-center justify-between gap-3 py-2 border-y border-[#E5E1D8] text-[12px] text-[#4B5563]">
+        <span className="truncate font-medium">
+          {isWali ? `Siswa: ${user.name}` : `Wali: ${user.guardianName}`}
+        </span>
+        <span className="font-semibold text-[#111827] whitespace-nowrap tabular-nums">
+          {user.streakDays} Hari Aktif
+        </span>
       </div>
 
-      {/* Hero Card — Sesi Hari Ini (3D Tactile Style, 2 Colors: Deep Navy & White) */}
-      <section className="rounded-3xl bg-[#0F294A] text-white p-5 border-t border-white/15 border-b-[5px] border-b-[#071629] shadow-[0_12px_24px_-8px_rgba(15,41,74,0.45)] relative overflow-hidden">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/80 uppercase tracking-wider">
-              <CalendarClock size={13} className="text-white/80" />
-              {isSessionToday ? 'Sesi Hari Ini' : `Jadwal Terdekat • ${todaySession.dateLabel}`}
-            </span>
-            <h2 className="text-[18px] font-bold text-white mt-1 leading-snug">
-              {todaySession.title}
-            </h2>
+      {/* Primary Session Focus Card */}
+      {todaySession && (
+        <section className="rounded-2xl bg-[#0F294A] text-white p-5 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/75">
+                <CalendarIcon size={16} className="text-white/80 shrink-0" />
+                <span>{isSessionToday ? 'Sesi Hari Ini' : `Sesi Berikutnya • ${todaySession.dateLabel}`}</span>
+              </span>
+              <h2 className="text-[18px] font-bold text-white leading-6">
+                {todaySession.title}
+              </h2>
+            </div>
+
+            {todaySession.status === 'menunggu_konfirmasi' && (
+              <span className="px-2 py-1 rounded-md bg-white/15 text-white text-[11px] font-semibold whitespace-nowrap shrink-0">
+                Menunggu Konfirmasi
+              </span>
+            )}
           </div>
-          {todaySession.status === 'menunggu_konfirmasi' && (
-            <span className="px-2.5 py-1 rounded-full bg-white/15 text-white text-[10.5px] font-semibold whitespace-nowrap">
-              Menunggu Konfirmasi
-            </span>
-          )}
-        </div>
 
-        <p className="text-[13px] text-white/85 mt-2 leading-relaxed">
-          {todaySession.shortTime}
-        </p>
+          <div className="space-y-1.5 text-[13px] text-white/85 leading-5">
+            <p className="flex items-center gap-2 font-medium text-white">
+              <Clock size={15} className="shrink-0 text-white/80" />
+              <span className="whitespace-nowrap">{todaySession.time}</span>
+              <span>•</span>
+              <span className="truncate">{todaySession.teacher}</span>
+            </p>
+            <p className="flex items-center gap-2 text-white/75">
+              <MapPin size={15} className="shrink-0 text-white/75" />
+              <span className="truncate">{todaySession.location}</span>
+            </p>
+          </div>
 
-        {todaySession.rescheduleInfo && (
-          <p className="text-[11.5px] text-white/80 mt-1.5">
-            Usulan baru: {todaySession.rescheduleInfo.newDate} ({todaySession.rescheduleInfo.newSlot})
-          </p>
-        )}
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            {!isWali ? (
+              <button
+                type="button"
+                onClick={() => navigate('/modul')}
+                className="h-10 px-3 rounded-xl bg-white hover:bg-[#EFECE6] active:scale-[0.98] text-[#0F294A] text-[13px] font-bold transition-all duration-150 whitespace-nowrap cursor-pointer"
+              >
+                Buka Materi
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setRaportOpen(true)}
+                className="h-10 px-3 rounded-xl bg-white hover:bg-[#EFECE6] active:scale-[0.98] text-[#0F294A] text-[13px] font-bold transition-all duration-150 whitespace-nowrap cursor-pointer"
+              >
+                Raport Siswa
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setRescheduleOpen(true)}
+              className="h-10 px-3 rounded-xl bg-white/15 hover:bg-white/25 active:scale-[0.98] text-white text-[13px] font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer"
+            >
+              Ajukan Reschedule
+            </button>
+          </div>
+        </section>
+      )}
 
-        <div className="mt-4 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setRescheduleOpen(true)}
-            className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border-b-[3px] border-slate-300 active:border-b-0 active:translate-y-[2px] text-[#0F294A] text-[12.5px] font-bold transition-all whitespace-nowrap shadow-sm"
-          >
-            Ajukan Reschedule
-          </button>
-        </div>
-      </section>
-
-      {/* Kartu Progres Bimbingan */}
+      {/* Progres Bimbingan */}
       <section
         onClick={() => navigate('/jadwal')}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => e.key === 'Enter' && navigate('/jadwal')}
-        className="rounded-3xl bg-white p-4 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.08)] space-y-2.5 cursor-pointer active:scale-[0.99] transition"
+        className="rounded-2xl bg-white border border-[#E5E1D8] p-4 space-y-3 cursor-pointer hover:bg-[#FCFBF8] transition-colors"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-baseline justify-between gap-2">
           <div>
-            <h3 className="text-[15px] font-bold text-[#0F172A]">Progres Bimbingan</h3>
-            <p className="text-[12px] text-[#475569] mt-0.5">
-              {completedSessions} dari {totalSessions} Sesi Selesai
+            <h3 className="text-[14px] font-bold text-[#111827]">Progres Bimbingan</h3>
+            <p className="text-[12px] text-[#4B5563] mt-0.5 tabular-nums">
+              {completedSessions} dari {totalSessions} sesi selesai
             </p>
           </div>
-          <span className="text-[20px] font-extrabold text-[#0F294A] tabular-nums">
+          <span className="text-[20px] font-bold text-[#0F294A] tabular-nums whitespace-nowrap">
             {guidanceProgressPct}%
           </span>
         </div>
 
-        <ProgressBar value={guidanceProgressPct} barClassName="bg-[#10B981]" />
+        <ProgressBar value={guidanceProgressPct} barClassName="bg-[#0F766E]" />
       </section>
 
-      {/* Menu Fitur Cepat (Hanya untuk Akun Siswa; Akun Wali khusus memantau) */}
+      {/* Menu Fitur Cepat (Siswa) */}
       {!isWali && (
-        <section className="space-y-2.5">
-          <h3 className="text-[15px] font-semibold text-[#0F172A]">Menu Fitur Cepat</h3>
-          <div className="grid grid-cols-3 gap-2.5">
+        <section className="space-y-2">
+          <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#4B5563] px-1">
+            Akses Cepat
+          </h3>
+          <div className="grid grid-cols-3 gap-2">
             {quickMenus.map((item) => {
               const Icon = item.icon;
               return (
-                <motion.button
+                <button
                   key={item.label}
                   type="button"
-                  whileTap={{ scale: 0.96 }}
                   onClick={() => {
                     if (item.action === 'raport') {
                       setRaportOpen(true);
@@ -262,45 +233,32 @@ export default function Dashboard() {
                       navigate(item.to);
                     }
                   }}
-                  className="bg-white border border-slate-200/90 rounded-2xl py-3.5 px-2.5 flex flex-col items-center justify-center text-center gap-2 shadow-xs hover:border-slate-300 transition"
+                  className="bg-white border border-[#E5E1D8] hover:bg-[#EFECE6] active:scale-[0.98] rounded-xl p-3 flex flex-col items-start justify-between gap-3 text-left transition-all duration-150 cursor-pointer"
                 >
-                  <Icon className="w-10 h-10" />
-                  <span className="text-[11.5px] font-semibold text-[#0F172A] leading-tight">
+                  <Icon size={20} className="text-[#0F294A]" />
+                  <span className="text-[12px] font-semibold text-[#111827] leading-4">
                     {item.label}
                   </span>
-                </motion.button>
+                </button>
               );
             })}
           </div>
         </section>
       )}
 
-      {/* Paket Belajar Aktif (Terkunci / Dalam Perbaikan) */}
-      <section className="relative rounded-3xl bg-white p-4 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.08)] overflow-hidden">
+      {/* Paket Belajar Aktif (Terkunci / Dalam Perbaikan — plain dim + bare lock glyph) */}
+      <section className="relative rounded-2xl bg-white border border-[#E5E1D8] p-4 overflow-hidden">
         <div className="space-y-3 pointer-events-none select-none" aria-hidden="true">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#0F294A] flex items-center justify-center shrink-0">
-                <Layers size={19} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
-                  Paket Belajar Aktif
-                </p>
-                <h3 className="text-[15px] font-extrabold text-[#0F172A] truncate">
-                  Paket {activeTier.name} • {activeDuration.shortName}
-                </h3>
-              </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4B5563]">
+                Paket Belajar Aktif
+              </p>
+              <h3 className="text-[15px] font-bold text-[#111827] truncate mt-0.5">
+                Paket {activeTier.name} • {activeDuration.shortName}
+              </h3>
             </div>
-            <span
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
-                activePkg.billingStatus === 'lunas'
-                  ? 'bg-[#ECFDF5] text-[#047857]'
-                  : activePkg.billingStatus === 'dp_terbayar'
-                  ? 'bg-amber-50 text-amber-800'
-                  : 'bg-blue-50 text-[#1D4ED8]'
-              }`}
-            >
+            <span className="text-[11px] font-bold text-[#0F766E] whitespace-nowrap">
               {activePkg.billingStatus === 'lunas'
                 ? 'Lunas'
                 : activePkg.billingStatus === 'dp_terbayar'
@@ -309,69 +267,53 @@ export default function Dashboard() {
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-[12px] text-[#475569] bg-slate-50 rounded-xl px-3 py-2">
-            <span>
+          <div className="flex items-center justify-between text-[12px] text-[#4B5563] bg-[#EFECE6] rounded-xl px-3 py-2">
+            <span className="truncate">
               {activePkg.sessionsPerMonth} Sesi/Bln ({activePkg.minutesPerSession} mnt) • {activePkg.startDate} – {activePkg.endDate}
             </span>
-            <span className="font-bold text-[#0F294A] whitespace-nowrap ml-2">
+            <span className="font-bold text-[#111827] whitespace-nowrap ml-2 tabular-nums">
               {formatIDR(activePkg.pricePerMonth)}/bln
             </span>
           </div>
 
-          {isWali ? (
-            <div className="grid grid-cols-2 gap-2">
-              <div className="py-2.5 px-3 rounded-xl bg-[#2563EB] text-white text-[12.5px] font-bold text-center whitespace-nowrap">
-                Perpanjang / Ganti
-              </div>
-              <div className="py-2.5 px-3 rounded-xl bg-slate-100 text-[#0F172A] text-[12.5px] font-bold text-center whitespace-nowrap">
-                Riwayat Bayar
-              </div>
-            </div>
-          ) : (
-            <div className="w-full py-2.5 px-3 rounded-xl bg-slate-100 text-[#0F294A] text-[12.5px] font-bold text-center whitespace-nowrap">
-              Lihat Detail Paket & Riwayat Pembayaran
-            </div>
-          )}
+          <div className="w-full h-10 rounded-xl bg-[#EFECE6] text-[#111827] text-[12.5px] font-bold flex items-center justify-center whitespace-nowrap">
+            {isWali ? 'Kelola Paket & Pembayaran' : 'Lihat Detail Paket & Riwayat Pembayaran'}
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => setMaintenanceDialogOpen(true)}
           aria-label="Fitur sedang dalam perbaikan"
-          className="absolute inset-0 z-10 bg-slate-900/50 flex items-center justify-center cursor-pointer transition hover:bg-slate-900/55 active:bg-slate-900/60"
+          className="absolute inset-0 z-10 bg-black/50 flex items-center justify-center cursor-pointer transition-colors hover:bg-black/55"
         >
-          <Lock size={28} strokeWidth={2.2} className="text-white" />
+          <LockIcon size={28} className="text-white" />
         </button>
       </section>
 
-      {/* Banner Pantauan Wali Murid */}
-      <section className="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-xs space-y-2.5">
+      {/* Ringkasan Pantauan Wali Murid */}
+      <section className="rounded-2xl bg-white border border-[#E5E1D8] p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ShieldCheck size={18} className="text-[#10B981]" />
-            <h3 className="text-[14px] font-bold text-[#0F172A]">
-              Pantauan Wali Murid
-            </h3>
-          </div>
+          <h3 className="text-[14px] font-bold text-[#111827]">Pantauan Wali Murid</h3>
           <button
             type="button"
             onClick={() => setRaportOpen(true)}
-            className="text-[11.5px] font-semibold text-[#2563EB] hover:underline whitespace-nowrap"
+            className="text-[12px] font-semibold text-[#1D4ED8] hover:underline whitespace-nowrap cursor-pointer"
           >
-            Detail
+            Lihat Detail
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
-          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-            <p className="text-[11px] text-[#475569]">Kehadiran</p>
-            <p className="text-[15px] font-bold text-[#10B981] mt-0.5">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="p-3 rounded-xl bg-[#EFECE6]">
+            <p className="text-[11px] font-medium text-[#4B5563]">Kehadiran</p>
+            <p className="text-[16px] font-bold text-[#0F766E] mt-0.5 tabular-nums">
               {user.stats.attendance}%
             </p>
           </div>
-          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-            <p className="text-[11px] text-[#475569]">Tugas Terkirim</p>
-            <p className="text-[15px] font-bold text-[#0F294A] mt-0.5">
+          <div className="p-3 rounded-xl bg-[#EFECE6]">
+            <p className="text-[11px] font-medium text-[#4B5563]">Tugas Terkirim</p>
+            <p className="text-[16px] font-bold text-[#111827] mt-0.5 tabular-nums">
               {user.stats.tasksCompleted}/{user.stats.tasksTotal}
             </p>
           </div>
@@ -394,33 +336,33 @@ export default function Dashboard() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setMaintenanceDialogOpen(false)}
-                className="absolute inset-0 bg-slate-900/50"
+                className="absolute inset-0 bg-black/50"
               />
               <motion.div
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="maintenance-dialog-title"
-                initial={{ opacity: 0, scale: 0.94, y: 8 }}
+                initial={{ opacity: 0, scale: 0.96, y: 6 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.94, y: 8 }}
-                transition={{ duration: 0.18 }}
-                className="relative z-10 w-full max-w-[340px] rounded-3xl bg-white p-6 shadow-2xl text-center space-y-4"
+                exit={{ opacity: 0, scale: 0.96, y: 6 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="relative z-10 w-full max-w-[340px] rounded-2xl bg-white border border-[#E5E1D8] p-6 text-center space-y-4"
               >
-                <div className="w-12 h-12 rounded-2xl bg-slate-100 text-[#0F294A] mx-auto flex items-center justify-center">
-                  <Lock size={22} />
+                <div className="flex justify-center text-[#0F294A]">
+                  <LockIcon size={24} />
                 </div>
-                <div className="space-y-1.5">
-                  <h3 id="maintenance-dialog-title" className="text-[16px] font-bold text-[#0F172A]">
+                <div className="space-y-1">
+                  <h3 id="maintenance-dialog-title" className="text-[16px] font-bold text-[#111827]">
                     Fitur Dalam Perbaikan
                   </h3>
-                  <p className="text-[13px] text-[#475569] leading-relaxed">
+                  <p className="text-[13px] text-[#4B5563] leading-5">
                     Fitur ini sedang dalam perbaikan. Silakan coba lagi nanti.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMaintenanceDialogOpen(false)}
-                  className="w-full py-3 rounded-xl bg-[#0F294A] hover:bg-[#0F172A] text-white text-[13.5px] font-bold transition cursor-pointer"
+                  className="w-full h-11 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[13.5px] font-bold transition-colors cursor-pointer"
                 >
                   Oke
                 </button>
@@ -430,6 +372,6 @@ export default function Dashboard() {
         </AnimatePresence>,
         document.body
       )}
-    </motion.div>
+    </div>
   );
 }

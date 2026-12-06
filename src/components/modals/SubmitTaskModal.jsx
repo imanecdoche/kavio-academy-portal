@@ -28,7 +28,7 @@ export default function SubmitTaskModal({ isOpen, onClose, task }) {
   };
 
   const handleSubmit = (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     if (processingFile) return;
     if (!answerText.trim() && !attachment) {
       showToast('Tulis jawaban atau unggah foto lembar kerja terlebih dahulu.', 'info');
@@ -48,23 +48,38 @@ export default function SubmitTaskModal({ isOpen, onClose, task }) {
   const isPreviewImage =
     attachment?.attachmentType?.startsWith('image/') && attachment?.attachmentData;
 
+  const stickyFooter = (
+    <button
+      type="button"
+      onClick={handleSubmit}
+      disabled={processingFile}
+      className="w-full h-11 bg-[#0F294A] hover:bg-[#111827] disabled:opacity-50 text-white font-semibold text-[14px] rounded-xl flex items-center justify-center gap-2 transition whitespace-nowrap cursor-pointer"
+    >
+      <Send size={15} strokeWidth={1.6} />
+      <span>{processingFile ? 'Memproses...' : 'Kirim Sekarang'}</span>
+    </button>
+  );
+
   return (
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
       title="Kirim Tugas Harian"
       subtitle={task.title}
+      footer={stickyFooter}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-          <p className="text-[12px] font-semibold text-[#0F294A] mb-1">Instruksi Tugas</p>
-          <p className="text-[13px] text-[#475569] leading-relaxed">{task.instructions}</p>
+        <div className="p-3.5 rounded-xl bg-[#EFECE6] border border-[#E5E1D8]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
+            Instruksi Tugas
+          </p>
+          <p className="text-[13px] text-[#111827] leading-relaxed">{task.instructions}</p>
         </div>
 
         <div>
           <label
             htmlFor="task-answer"
-            className="block text-[13px] font-semibold text-[#0F172A] mb-1.5"
+            className="block text-[12px] font-semibold text-[#4B5563] mb-1.5"
           >
             Jawaban Tertulis
           </label>
@@ -74,50 +89,50 @@ export default function SubmitTaskModal({ isOpen, onClose, task }) {
             value={answerText}
             onChange={(e) => setAnswerText(e.target.value)}
             placeholder="Ketik susunan kalimat Anda di sini..."
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] resize-none"
+            className="w-full rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] px-3.5 py-2.5 text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A] resize-none"
           />
         </div>
 
         <div className="space-y-2">
-          <span className="block text-[13px] font-semibold text-[#0F172A]">
+          <span className="block text-[12px] font-semibold text-[#4B5563]">
             Atau Unggah Foto Lembar Kerja
           </span>
 
           {attachment && (
-            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-2.5 space-y-2">
+            <div className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-3 space-y-2">
               {isPreviewImage && (
                 <img
                   src={attachment.attachmentData}
                   alt={attachment.fileName}
-                  className="w-full max-h-48 object-contain rounded-xl bg-white"
+                  className="w-full max-h-48 object-contain rounded-xl bg-[#F7F6F2]"
                 />
               )}
-              <div className="flex items-center justify-between gap-2 px-1">
+              <div className="flex items-center justify-between gap-2 pt-1">
                 <div className="flex items-center gap-2 min-w-0">
                   {isPreviewImage ? (
-                    <ImageIcon size={16} className="text-[#2563EB] shrink-0" />
+                    <ImageIcon size={16} strokeWidth={1.6} className="text-[#1D4ED8] shrink-0" />
                   ) : (
-                    <FileCheck2 size={16} className="text-[#10B981] shrink-0" />
+                    <FileCheck2 size={16} strokeWidth={1.6} className="text-[#0F766E] shrink-0" />
                   )}
-                  <span className="text-[12.5px] font-medium text-[#0F172A] truncate">
+                  <span className="text-[12.5px] font-medium text-[#111827] truncate">
                     {attachment.fileName}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setAttachment(null)}
-                  className="p-1.5 rounded-lg text-[#EF4444] hover:bg-red-50 transition shrink-0"
+                  className="p-1.5 rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2]/50 transition shrink-0 cursor-pointer"
                   aria-label="Hapus lampiran"
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={15} strokeWidth={1.6} />
                 </button>
               </div>
             </div>
           )}
 
-          <label className="flex items-center justify-center gap-2.5 w-full py-3 px-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 cursor-pointer transition">
-            <Upload size={18} className="text-[#475569] shrink-0" />
-            <span className="text-[13px] font-medium text-[#475569]">
+          <label className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl border border-dashed border-[#D6D1C7] bg-[#FFFFFF] hover:bg-[#EFECE6] cursor-pointer transition">
+            <Upload size={16} strokeWidth={1.6} className="text-[#4B5563] shrink-0" />
+            <span className="text-[13px] font-medium text-[#4B5563]">
               {processingFile
                 ? 'Memproses foto / dokumen...'
                 : attachment
@@ -132,15 +147,6 @@ export default function SubmitTaskModal({ isOpen, onClose, task }) {
             />
           </label>
         </div>
-
-        <button
-          type="submit"
-          disabled={processingFile}
-          className="w-full bg-[#2563EB] hover:bg-blue-700 disabled:opacity-60 active:scale-[0.99] text-white font-semibold text-[14px] py-3.5 rounded-xl flex items-center justify-center gap-2 transition whitespace-nowrap"
-        >
-          <Send size={16} />
-          {processingFile ? 'Memproses...' : 'Kirim Sekarang'}
-        </button>
       </form>
     </BottomSheet>
   );
