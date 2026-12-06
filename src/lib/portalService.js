@@ -147,8 +147,15 @@ export async function backfillMissingAleshaRoadmap(uid) {
       (needsPayA1Migration &&
         userData.activePackage.billingStatus === 'lunas' &&
         !userData.activePackage.pendingRequest));
+  const needsVoucherBackfill = userData && !Array.isArray(userData.vouchers);
 
-  if (userData && (userData.stats?.tasksTotal > 0 || userData.stats?.tasksCompleted > 0 || needsActivePackageFix)) {
+  if (
+    userData &&
+    (userData.stats?.tasksTotal > 0 ||
+      userData.stats?.tasksCompleted > 0 ||
+      needsActivePackageFix ||
+      needsVoucherBackfill)
+  ) {
     const userUpdates = {
       updatedAt: serverTimestamp(),
     };
@@ -167,6 +174,9 @@ export async function backfillMissingAleshaRoadmap(uid) {
         ...userData.activePackage,
         billingStatus: 'dp_terbayar',
       };
+    }
+    if (needsVoucherBackfill) {
+      userUpdates.vouchers = aleshaUser.vouchers;
     }
     batch.update(doc(db, 'users', uid), userUpdates);
     hasWrites = true;

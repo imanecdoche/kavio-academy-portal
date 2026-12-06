@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Clock, MapPin, ArrowUpRight, Video, FileText, Award } from 'lucide-react';
+import { Clock, MapPin, ArrowUpRight, Video, FileText, Award, Ticket } from 'lucide-react';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
 import { useApp } from '../context/AppContext';
+import { aleshaUser } from '../data/aleshaData';
 import { PACKAGE_TIERS, DURATION_PACKAGES, formatIDR } from '../data/packageCatalog';
 import {
   getTodayDateKey,
@@ -80,6 +81,29 @@ export default function Dashboard() {
     totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
 
   const isWali = role === 'wali';
+  const studentVouchers =
+    Array.isArray(user.vouchers) && user.vouchers.length > 0
+      ? user.vouchers
+      : user.id === 'KAV-2026-0107'
+      ? aleshaUser.vouchers
+      : [];
+  const activePromo = studentVouchers[0] || {
+    id: 'promo-kavio-general',
+    code: 'KAVIO-GROW',
+    eyebrow: 'Promosi KAVIO Academy',
+    title: 'Program Perpanjangan Paket Belajar',
+    description: 'Hubungi Admin untuk penawaran dan jadwal lanjutan sesuai target belajar.',
+    note: 'Tersedia untuk seluruh siswa aktif',
+  };
+  const claimPromoText = `Halo Admin KAVIO Academy, saya ${
+    isWali ? `${user.guardianName} (Wali ${user.name})` : user.name
+  } (${user.id}) ingin menanyakan klaim ${activePromo.title} (${activePromo.description}${
+    activePromo.code ? `, kode ${activePromo.code}` : ''
+  }).`;
+  const claimPromoUrl = `https://wa.me/${user.adminWhatsApp || '6289506100075'}?text=${encodeURIComponent(
+    claimPromoText
+  )}`;
+
   const displayName = isWali ? user.guardianName : user.name;
   const initials = displayName
     .split(' ')
@@ -245,6 +269,45 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+
+      {/* Kartu Iklan / Promosi & Voucher */}
+      <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] border-l-4 border-l-[#0F766E] p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+            <Ticket size={15} strokeWidth={1.6} className="shrink-0" />
+            <span>{activePromo.eyebrow}</span>
+          </span>
+          {activePromo.code && (
+            <span className="font-mono text-[11px] font-semibold text-[#4B5563] whitespace-nowrap">
+              {activePromo.code}
+            </span>
+          )}
+        </div>
+
+        <div className="space-y-0.5">
+          <h3 className="text-[15px] font-bold text-[#111827] leading-5">
+            {activePromo.title}
+          </h3>
+          <p className="text-[13px] text-[#4B5563] leading-5">
+            {activePromo.description}
+          </p>
+        </div>
+
+        <div className="pt-2.5 border-t border-dashed border-[#E5E1D8] flex items-center justify-between gap-3">
+          <span className="text-[11px] font-medium text-[#6B7280] leading-4">
+            {activePromo.note}
+          </span>
+          <a
+            href={claimPromoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0F294A] hover:underline whitespace-nowrap shrink-0"
+          >
+            <span>Klaim Promo</span>
+            <ArrowUpRight size={14} strokeWidth={1.7} />
+          </a>
+        </div>
+      </section>
 
       {/* Paket Belajar Aktif (Terkunci / Dalam Perbaikan — plain dim + bare lock glyph) */}
       <section className="relative rounded-2xl bg-white border border-[#E5E1D8] p-4 overflow-hidden">

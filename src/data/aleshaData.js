@@ -36,6 +36,16 @@ export const aleshaUser = {
     billingStatus: 'dp_terbayar',
     pendingRequest: null,
   },
+  vouchers: [
+    {
+      id: 'voucher-alesha-plus2',
+      code: 'KAVIO-PLUS2',
+      eyebrow: 'Voucher Dimiliki',
+      title: 'Gratis 2 Sesi Tambahan',
+      description: 'Dengan memperpanjang paket +2 bulan',
+      note: 'Berlaku untuk perpanjangan paket belajar aktif',
+    },
+  ],
 };
 
 export const aleshaModules = [

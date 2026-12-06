@@ -36,6 +36,7 @@ export const mockUser = {
     billingStatus: 'lunas',
     pendingRequest: null,
   },
+  vouchers: [],
 };
 
 export const initialModules = [
