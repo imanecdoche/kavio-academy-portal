@@ -29,6 +29,7 @@ export default function Profile() {
     pushBusy,
     enablePushNotifications,
     disablePushNotifications,
+    sendTestPushNotification,
   } = useApp();
   const navigate = useNavigate();
 
@@ -164,42 +165,56 @@ export default function Profile() {
             </h3>
             <div className="rounded-2xl bg-white border border-[#E5E1D8] divide-y divide-[#E5E1D8] overflow-hidden">
               {pushSupported && (
-                <button
-                  type="button"
-                  disabled={pushBusy}
-                  onClick={() =>
-                    pushEnabled ? disablePushNotifications() : enablePushNotifications()
-                  }
-                  className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-[#F7F6F2] transition-colors text-left cursor-pointer disabled:opacity-60"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <BellIcon
-                      size={18}
-                      active={pushEnabled}
-                      className={pushEnabled ? 'text-[#0F766E] shrink-0' : 'text-[#0F294A] shrink-0'}
-                    />
-                    <span className="text-[13.5px] font-semibold text-[#111827] truncate">
-                      Notifikasi Push
-                    </span>
-                  </div>
-                  <span
-                    className={`text-[11.5px] font-semibold whitespace-nowrap shrink-0 ${
-                      pushEnabled
-                        ? 'text-[#0F766E]'
-                        : pushPermission === 'denied'
-                        ? 'text-[#B91C1C]'
-                        : 'text-[#6B7280]'
-                    }`}
+                <>
+                  <button
+                    type="button"
+                    disabled={pushBusy}
+                    onClick={() =>
+                      pushEnabled ? disablePushNotifications() : enablePushNotifications()
+                    }
+                    className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-[#F7F6F2] transition-colors text-left cursor-pointer disabled:opacity-60"
                   >
-                    {pushBusy
-                      ? 'Memproses...'
-                      : pushEnabled
-                      ? 'Aktif'
-                      : pushPermission === 'denied'
-                      ? 'Diblokir Browser'
-                      : 'Nonaktif'}
-                  </span>
-                </button>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <BellIcon
+                        size={18}
+                        active={pushEnabled}
+                        className={pushEnabled ? 'text-[#0F766E] shrink-0' : 'text-[#0F294A] shrink-0'}
+                      />
+                      <span className="text-[13.5px] font-semibold text-[#111827] truncate">
+                        Notifikasi Push
+                      </span>
+                    </div>
+                    <span
+                      className={`text-[11.5px] font-semibold whitespace-nowrap shrink-0 ${
+                        pushEnabled
+                          ? 'text-[#0F766E]'
+                          : pushPermission === 'denied'
+                          ? 'text-[#B91C1C]'
+                          : 'text-[#6B7280]'
+                      }`}
+                    >
+                      {pushBusy
+                        ? 'Memproses...'
+                        : pushEnabled
+                        ? 'Aktif'
+                        : pushPermission === 'denied'
+                        ? 'Diblokir Browser'
+                        : 'Nonaktif'}
+                    </span>
+                  </button>
+                  {pushEnabled && (
+                    <button
+                      type="button"
+                      onClick={sendTestPushNotification}
+                      className="w-full h-11 px-4 flex items-center justify-between gap-3 hover:bg-[#F7F6F2] transition-colors text-left cursor-pointer"
+                    >
+                      <span className="text-[12.5px] font-semibold text-[#1D4ED8] pl-7">
+                        Kirim Tes Notifikasi ke Perangkat Ini
+                      </span>
+                      <ChevronRightIcon size={16} className="text-[#6B7280] shrink-0" />
+                    </button>
+                  )}
+                </>
               )}
 
               <a

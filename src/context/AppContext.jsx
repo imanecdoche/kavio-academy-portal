@@ -135,11 +135,17 @@ export function AppProvider({ children }) {
 
   const sendTestPushNotification = useCallback(async () => {
     if (!firebaseUser) return;
-    await sendPushNotificationEvent({
+    const result = await sendPushNotificationEvent({
       eventType: 'test_push',
       data: { url: isAdminEmail(firebaseUser.email || '') ? '/admin' : '/' },
     });
-    showToast('Sinyal uji notifikasi push dikirim.', 'info');
+    if (result?.ok && result.sent > 0) {
+      showToast(`Tes notifikasi terkirim ke ${result.sent} perangkat.`, 'success');
+    } else if (result?.ok && result.sent === 0) {
+      showToast('Belum ada langganan push aktif di Firestore. Klik Aktifkan ulang.', 'info');
+    } else {
+      showToast(result?.error || 'Gagal mengirim tes notifikasi push.', 'info');
+    }
   }, [firebaseUser, showToast]);
 
   const dismissLoginPromoSplash = useCallback(() => {

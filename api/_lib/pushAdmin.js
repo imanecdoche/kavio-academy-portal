@@ -1,7 +1,10 @@
+import { createRequire } from 'node:module';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import webpush from 'web-push';
+
+const require = createRequire(import.meta.url);
+const webpush = require('web-push');
 
 export const ADMIN_UID = 'WBcitYhbXNhGaV93nelOaWmA0WL2';
 export const ADMIN_EMAIL = 'admin@kavio.id';

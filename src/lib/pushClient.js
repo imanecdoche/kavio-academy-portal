@@ -64,6 +64,7 @@ export async function subscribeUserToPush(uid, role = 'siswa') {
   }
 
   const reg = await navigator.serviceWorker.register('/sw.js');
+  await reg.update().catch(() => {});
   await navigator.serviceWorker.ready;
 
   let sub = await reg.pushManager.getSubscription();
@@ -113,9 +114,9 @@ export async function unsubscribeUserFromPush(uid) {
 export async function sendPushNotificationEvent({ eventType, targetUids = [], data = {} }) {
   try {
     const currentUser = auth.currentUser;
-    if (!currentUser) return;
+    if (!currentUser) return { ok: false, error: 'Not signed in' };
     const idToken = await currentUser.getIdToken();
-    await fetch('/api/push/send', {
+    const res = await fetch('/api/push/send', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -123,7 +124,14 @@ export async function sendPushNotificationEvent({ eventType, targetUids = [], da
       },
       body: JSON.stringify({ eventType, targetUids, data }),
     });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      console.warn('Push dispatch failed:', json?.error || res.status);
+      return { ok: false, error: json?.error || `HTTP ${res.status}` };
+    }
+    return { ok: true, ...json };
   } catch (err) {
     console.warn('Push dispatch skipped:', err?.message || err);
+    return { ok: false, error: err?.message || 'Network error' };
   }
 }

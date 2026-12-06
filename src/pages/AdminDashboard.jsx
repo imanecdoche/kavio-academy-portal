@@ -208,6 +208,7 @@ export default function AdminDashboard() {
     pushBusy,
     enablePushNotifications,
     disablePushNotifications,
+    sendTestPushNotification,
   } = useApp();
 
   const [tab, setTab] = useState('overview');
@@ -597,21 +598,32 @@ export default function AdminDashboard() {
             </div>
 
             {pushSupported && (
-              <button
-                type="button"
-                disabled={pushBusy}
-                onClick={() =>
-                  pushEnabled ? disablePushNotifications() : enablePushNotifications()
-                }
-                className={`h-10 px-3.5 rounded-xl text-[12.5px] font-semibold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
-                  pushEnabled
-                    ? 'bg-[#0F766E] text-white hover:bg-[#0D655E]'
-                    : 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A]'
-                }`}
-              >
-                <BellIcon size={15} active={pushEnabled} />
-                <span>{pushEnabled ? 'Notif Aktif' : 'Aktifkan Notif'}</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={pushBusy}
+                  onClick={() =>
+                    pushEnabled ? disablePushNotifications() : enablePushNotifications()
+                  }
+                  className={`h-10 px-3.5 rounded-xl text-[12.5px] font-semibold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
+                    pushEnabled
+                      ? 'bg-[#0F766E] text-white hover:bg-[#0D655E]'
+                      : 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A]'
+                  }`}
+                >
+                  <BellIcon size={15} active={pushEnabled} />
+                  <span>{pushEnabled ? 'Notif Aktif' : 'Aktifkan Notif'}</span>
+                </button>
+                {pushEnabled && (
+                  <button
+                    type="button"
+                    onClick={sendTestPushNotification}
+                    className="h-10 px-3 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#1D4ED8] text-[12px] font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    Tes
+                  </button>
+                )}
+              </div>
             )}
 
             <button
@@ -645,21 +657,32 @@ export default function AdminDashboard() {
 
           <div className="flex items-center gap-2 shrink-0">
             {pushSupported && (
-              <button
-                type="button"
-                disabled={pushBusy}
-                onClick={() =>
-                  pushEnabled ? disablePushNotifications() : enablePushNotifications()
-                }
-                className={`h-10 px-3.5 rounded-xl text-[12.5px] font-semibold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
-                  pushEnabled
-                    ? 'bg-[#0F766E] text-white hover:bg-[#0D655E]'
-                    : 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A]'
-                }`}
-              >
-                <BellIcon size={15} active={pushEnabled} />
-                <span>{pushEnabled ? 'Notif Aktif' : 'Aktifkan Notif'}</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={pushBusy}
+                  onClick={() =>
+                    pushEnabled ? disablePushNotifications() : enablePushNotifications()
+                  }
+                  className={`h-10 px-3.5 rounded-xl text-[12.5px] font-semibold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
+                    pushEnabled
+                      ? 'bg-[#0F766E] text-white hover:bg-[#0D655E]'
+                      : 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A]'
+                  }`}
+                >
+                  <BellIcon size={15} active={pushEnabled} />
+                  <span>{pushEnabled ? 'Notif Aktif' : 'Aktifkan Notif'}</span>
+                </button>
+                {pushEnabled && (
+                  <button
+                    type="button"
+                    onClick={sendTestPushNotification}
+                    className="h-10 px-3 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#1D4ED8] text-[12px] font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    Tes
+                  </button>
+                )}
+              </div>
             )}
 
             <button
@@ -1879,30 +1902,44 @@ export default function AdminDashboard() {
 
             <div className="space-y-2">
               {pushSupported && (
-                <button
-                  type="button"
-                  disabled={pushBusy}
-                  onClick={() =>
-                    pushEnabled ? disablePushNotifications() : enablePushNotifications()
-                  }
-                  className="w-full h-11 px-4 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] font-semibold text-[#111827] flex items-center justify-between cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <BellIcon
-                      size={16}
-                      active={pushEnabled}
-                      className={pushEnabled ? 'text-[#0F766E]' : 'text-[#0F294A]'}
-                    />
-                    <span>Notifikasi Push Admin</span>
-                  </span>
-                  <span
-                    className={`text-[11.5px] font-semibold ${
-                      pushEnabled ? 'text-[#0F766E]' : 'text-[#6B7280]'
-                    }`}
+                <>
+                  <button
+                    type="button"
+                    disabled={pushBusy}
+                    onClick={() =>
+                      pushEnabled ? disablePushNotifications() : enablePushNotifications()
+                    }
+                    className="w-full h-11 px-4 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] font-semibold text-[#111827] flex items-center justify-between cursor-pointer"
                   >
-                    {pushEnabled ? 'Aktif' : 'Nonaktif'}
-                  </span>
-                </button>
+                    <span className="flex items-center gap-2">
+                      <BellIcon
+                        size={16}
+                        active={pushEnabled}
+                        className={pushEnabled ? 'text-[#0F766E]' : 'text-[#0F294A]'}
+                      />
+                      <span>Notifikasi Push Admin</span>
+                    </span>
+                    <span
+                      className={`text-[11.5px] font-semibold ${
+                        pushEnabled ? 'text-[#0F766E]' : 'text-[#6B7280]'
+                      }`}
+                    >
+                      {pushEnabled ? 'Aktif' : 'Nonaktif'}
+                    </span>
+                  </button>
+                  {pushEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileAccountOpen(false);
+                        sendTestPushNotification();
+                      }}
+                      className="w-full h-10 px-4 rounded-xl bg-[#EFECE6] text-[#1D4ED8] text-[12.5px] font-semibold cursor-pointer"
+                    >
+                      Kirim Tes Notifikasi ke Perangkat Ini
+                    </button>
+                  )}
+                </>
               )}
               <Link
                 to="/"
