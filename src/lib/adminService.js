@@ -12,7 +12,10 @@ import {
   formatIDR,
 } from '../data/packageCatalog';
 import { toFirebaseAuthEmail, normalizePhone } from './phoneAuth';
-import { parseIndonesianDateToKey } from './scheduleUtils';
+import {
+  parseIndonesianDateToKey,
+  formatSessionSequenceTitle,
+} from './scheduleUtils';
 
 export const ADMIN_EMAIL = 'admin@kavio.id';
 
@@ -400,12 +403,13 @@ export async function adminResolveReschedule(student, schedule, decision = 'appr
           updatedAt: serverTimestamp(),
         };
 
+  const seqTitle = formatSessionSequenceTitle(schedule, student.schedules || []);
   const notifDoc = {
     id: `notif-${Date.now()}`,
     category: 'jadwal',
     type: decision === 'approve' ? 'reschedule_approved' : 'reschedule_rejected',
     scheduleId: schedule.id,
-    sessionTitle: schedule.title || 'Sesi Belajar',
+    sessionTitle: seqTitle,
     originalSchedule: `${schedule.dateLabel || ''} • ${schedule.shortTime || schedule.time || ''}`.trim(),
     requestedSchedule: info ? `${info.newDate} (${info.newSlot})` : '',
     reason: info?.reason || null,
@@ -415,8 +419,8 @@ export async function adminResolveReschedule(student, schedule, decision = 'appr
         : 'Request Perubahan Jadwal Ditolak',
     message:
       decision === 'approve' && info
-        ? `Admin menyetujui perubahan jadwal ${schedule.title} ke ${info.newDate} (${info.newSlot}).`
-        : `Pengajuan reschedule untuk ${schedule.title} ditolak Admin. Jadwal tetap pada ${schedule.dateLabel} (${schedule.shortTime || schedule.time}).`,
+        ? `Admin menyetujui perubahan jadwal ${seqTitle} ke ${info.newDate} (${info.newSlot}).`
+        : `Pengajuan reschedule untuk ${seqTitle} ditolak Admin. Jadwal tetap pada ${schedule.dateLabel} (${schedule.shortTime || schedule.time}).`,
     dateLabel,
     isRead: false,
     createdAtMs: Date.now(),

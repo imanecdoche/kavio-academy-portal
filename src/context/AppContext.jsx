@@ -20,6 +20,7 @@ import {
 } from '../lib/portalService';
 import { isAdminEmail } from '../lib/adminService';
 import { computePackageQuote, formatIDR } from '../data/packageCatalog';
+import { formatSessionSequenceTitle } from '../lib/scheduleUtils';
 import { isPhoneInput, toFirebaseAuthEmail } from '../lib/phoneAuth';
 import {
   mockUser,
@@ -50,7 +51,7 @@ export function AppProvider({ children }) {
   const [tasks, setTasks] = useState(initialTasks);
   const [schedules, setSchedules] = useState(initialSchedules);
   const [payments, setPayments] = useState(initialPayments);
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const [notifications, setNotifications] = useState([]);
   const [toast, setToast] = useState(null);
   const [modalLockCount, setModalLockCount] = useState(0);
   const toastTimerRef = useRef(null);
@@ -99,6 +100,7 @@ export function AppProvider({ children }) {
           setRole('admin');
           return;
         }
+        setNotifications([]);
         if (isAleshaAccount(fbUser.email || '')) {
           backfillMissingAleshaRoadmap(fbUser.uid).catch((err) => {
             console.warn('Alesha roadmap backfill skipped:', err?.message || err);
@@ -260,6 +262,7 @@ export function AppProvider({ children }) {
   const rescheduleSession = useCallback(
     (sessionId, { newDate, newSlot, reason }) => {
       const target = schedules.find((s) => s.id === sessionId);
+      const seqTitle = formatSessionSequenceTitle(target, schedules);
       const now = new Date();
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
       const hh = String(now.getHours()).padStart(2, '0');
@@ -271,14 +274,14 @@ export function AppProvider({ children }) {
         category: 'jadwal',
         type: 'reschedule_sent',
         scheduleId: sessionId,
-        sessionTitle: target?.title || 'Sesi Belajar',
+        sessionTitle: seqTitle,
         originalSchedule: target
           ? `${target.dateLabel || ''} • ${target.shortTime || target.time || ''}`.trim()
           : '',
         requestedSchedule: `${newDate} (${newSlot})`,
         reason: reason || null,
         title: 'Request Perubahan Jadwal Terkirim',
-        message: `Pengajuan reschedule untuk ${target?.title || 'sesi ini'} ke ${newDate} (${newSlot}) menunggu konfirmasi Admin.`,
+        message: `Pengajuan reschedule untuk ${seqTitle} ke ${newDate} (${newSlot}) menunggu konfirmasi Admin.`,
         dateLabel,
         isRead: false,
         createdAtMs: Date.now(),

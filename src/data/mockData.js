@@ -180,8 +180,8 @@ export const initialSchedules = [
     time: '15:30 - 17:00 WIB',
     shortTime: '15:30 WIB',
     location: 'Pandeglang, Banten',
-    title: 'Modul 3: Latihan Kalimat Aktif',
-    topic: 'Modul 3: Latihan Kalimat Aktif',
+    title: 'Sesi 02: Latihan Kalimat Aktif',
+    topic: 'Latihan Kalimat Aktif',
     teacher: 'Kak Argon',
     status: 'terjadwal',
     isToday: false,
@@ -194,16 +194,12 @@ export const initialSchedules = [
     time: '15:30 - 17:00 WIB',
     shortTime: '15:30 WIB',
     location: 'Pandeglang, Banten',
-    title: 'Modul 4: Regular & Irregular Verbs',
-    topic: 'Modul 4: Regular & Irregular Verbs',
+    title: 'Sesi 03: Regular & Irregular Verbs',
+    topic: 'Regular & Irregular Verbs',
     teacher: 'Kak Argon',
-    status: 'menunggu_konfirmasi',
+    status: 'terjadwal',
     isToday: false,
-    rescheduleInfo: {
-      newDate: 'Selasa, 8 Des 2026',
-      newSlot: '15:30 WIB',
-      reason: 'Ada kegiatan ekstrakurikuler di sekolah',
-    },
+    rescheduleInfo: null,
   },
 ];
 
@@ -247,20 +243,4 @@ export const initialPayments = [
   },
 ];
 
-export const initialNotifications = [
-  {
-    id: 'notif-sch-3-sent',
-    category: 'jadwal',
-    type: 'reschedule_sent',
-    scheduleId: 'sch-3',
-    sessionTitle: 'Modul 4: Regular & Irregular Verbs',
-    originalSchedule: 'Senin, 7 Des 2026 • 15:30 WIB',
-    requestedSchedule: 'Selasa, 8 Des 2026 (15:30 WIB)',
-    reason: 'Ada kegiatan ekstrakurikuler di sekolah',
-    title: 'Request Perubahan Jadwal Terkirim',
-    message: 'Pengajuan reschedule untuk Modul 4 sedang menunggu konfirmasi Admin.',
-    dateLabel: 'Baru saja',
-    isRead: false,
-    createdAtMs: 1796200000000,
-  },
-];
+export const initialNotifications = [];

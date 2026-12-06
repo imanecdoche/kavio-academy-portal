@@ -271,12 +271,10 @@ export function subscribePortalData(
     ? onSnapshot(
         collection(db, 'users', uid, 'notifications'),
         (snap) => {
-          if (!snap.empty) {
-            const list = snap.docs
-              .map((d) => d.data())
-              .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-            onNotifications(list);
-          }
+          const list = snap.docs
+            .map((d) => d.data())
+            .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          onNotifications(list);
         },
         onError
       )

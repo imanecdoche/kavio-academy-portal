@@ -54,3 +54,22 @@ export function parseIndonesianDateToKey(dateLabel = '', fallbackKey = '') {
   if (!mon) return fallbackKey;
   return `${year}-${mon}-${day}`;
 }
+
+export function formatSessionSequenceTitle(schedule, allSchedules = []) {
+  if (!schedule) return 'Sesi Belajar';
+  const sorted = [...allSchedules].sort((a, b) =>
+    String(a.dateKey || '').localeCompare(String(b.dateKey || ''))
+  );
+  const idx = sorted.findIndex((s) => s.id === schedule.id);
+  const rawTitle = String(schedule.title || '').trim();
+  const cleanTitle = rawTitle.replace(/^(?:Sesi|Modul)\s*\d+\s*:\s*/i, '').trim();
+
+  if (idx >= 0) {
+    const seqLabel = `Sesi ${String(idx + 1).padStart(2, '0')}`;
+    return cleanTitle ? `${seqLabel}: ${cleanTitle}` : seqLabel;
+  }
+
+  const sesiMatch = rawTitle.match(/^Sesi\s*\d+.*$/i);
+  if (sesiMatch) return rawTitle;
+  return cleanTitle || rawTitle || 'Sesi Belajar';
+}
