@@ -20,7 +20,7 @@ export default function BottomNav() {
     >
       {navItems.map((item) => {
         const Icon = item.icon;
-        const isActive = pathname === item.to;
+        const isActive = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
 
         return (
           <NavLink

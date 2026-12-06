@@ -1,9 +1,11 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Calendar, CalendarOff, Clock, MapPin, UserCheck, CalendarClock } from 'lucide-react';
+import { Bell, Calendar, CalendarOff, Clock, MapPin, UserCheck, CalendarClock } from 'lucide-react';
 import TopHeader from '../components/layout/TopHeader';
 import RescheduleModal from '../components/modals/RescheduleModal';
 import { useApp } from '../context/AppContext';
+import { getMergedScheduleNotifications } from '../lib/notificationUtils';
 
 const MONTH_SHORT_MAP = [
   'Jan',
@@ -39,8 +41,15 @@ function getDayCardMeta(dateKey, dateLabel) {
 }
 
 export default function Schedule() {
-  const { schedules, showToast } = useApp();
+  const { schedules, notifications, showToast } = useApp();
+  const navigate = useNavigate();
   const todayKey = getTodayDateKey();
+
+  const unreadNotifCount = useMemo(
+    () =>
+      getMergedScheduleNotifications(notifications, schedules).filter((n) => !n.isRead).length,
+    [notifications, schedules]
+  );
 
   // Only show date cards for dates that actually have a scheduled session, sorted chronologically
   const sessionDays = useMemo(() => {
@@ -143,14 +152,27 @@ export default function Schedule() {
       <TopHeader
         title="Jadwal Kelas"
         rightAction={
-          <button
-            type="button"
-            onClick={() => showToast('Menampilkan tanggal yang memiliki sesi belajar.', 'info')}
-            aria-label="Info kalender"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#0F172A] hover:bg-slate-200/60 transition"
-          >
-            <Calendar size={19} />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => navigate('/jadwal/notifikasi')}
+              aria-label="Notifikasi perubahan jadwal"
+              className="relative w-9 h-9 rounded-xl flex items-center justify-center text-[#0F172A] hover:bg-slate-200/60 transition cursor-pointer"
+            >
+              <Bell size={19} />
+              {unreadNotifCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#EF4444] ring-2 ring-[#F8FAFC]" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => showToast('Menampilkan tanggal yang memiliki sesi belajar.', 'info')}
+              aria-label="Info kalender"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-[#0F172A] hover:bg-slate-200/60 transition cursor-pointer"
+            >
+              <Calendar size={19} />
+            </button>
+          </div>
         }
       />
 

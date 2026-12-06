@@ -100,6 +100,24 @@ rules_version = '2';
 //   - createdAtMs: number (optional, >= 0)
 //   - updatedAt: timestamp (optional)
 //
+// Subcollection: users/{userId}/notifications
+// Document ID: {notifId}
+// Fields:
+//   - id: string (optional, 1..80 chars, immutable once set)
+//   - category: string (required, 'jadwal')
+//   - type: string (required, 'reschedule_sent' | 'reschedule_approved' | 'reschedule_rejected')
+//   - scheduleId: string (required, 1..64 chars)
+//   - sessionTitle: string (optional, 0..200 chars)
+//   - originalSchedule: string (optional, 0..120 chars)
+//   - requestedSchedule: string (optional, 0..120 chars)
+//   - reason: string | null (optional, 0..500 chars)
+//   - title: string (required, 1..150 chars)
+//   - message: string (required, 1..600 chars)
+//   - dateLabel: string (optional, 0..60 chars)
+//   - isRead: bool (required)
+//   - createdAtMs: number (required, >= 0)
+//   - updatedAt: timestamp (optional)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -397,6 +415,35 @@ service cloud.firestore {
         isValidOptionalTimestamp(data, 'updatedAt');
     }
 
+    function isValidNotification(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'category', 'type', 'scheduleId', 'sessionTitle',
+          'originalSchedule', 'requestedSchedule', 'reason', 'title',
+          'message', 'dateLabel', 'isRead', 'createdAtMs', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'category', 'type', 'scheduleId', 'title',
+          'message', 'isRead', 'createdAtMs'
+        ]) &&
+        isValidOptionalString(data, 'id', 1, 80) &&
+        data.category is string &&
+        data.category == 'jadwal' &&
+        data.type is string &&
+        data.type in ['reschedule_sent', 'reschedule_approved', 'reschedule_rejected'] &&
+        validStringLength(data, 'scheduleId', 1, 64) &&
+        isValidOptionalString(data, 'sessionTitle', 0, 200) &&
+        isValidOptionalString(data, 'originalSchedule', 0, 120) &&
+        isValidOptionalString(data, 'requestedSchedule', 0, 120) &&
+        isValidNullableString(data, 'reason', 0, 500) &&
+        validStringLength(data, 'title', 1, 150) &&
+        validStringLength(data, 'message', 1, 600) &&
+        isValidOptionalString(data, 'dateLabel', 0, 60) &&
+        data.isRead is bool &&
+        data.createdAtMs is number &&
+        data.createdAtMs >= 0 &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -445,6 +492,16 @@ service cloud.firestore {
         allow create: if (isOwner(userId) && isValidPayment(request.resource.data)) || isAdmin();
         allow update: if (isOwner(userId) &&
           isValidPayment(request.resource.data) &&
+          isImmutableIfPresent('id')) || isAdmin();
+        allow delete: if isAdmin();
+      }
+
+      // Schedule reschedule notifications for that user
+      match /notifications/{notifId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if (isOwner(userId) && isValidNotification(request.resource.data)) || isAdmin();
+        allow update: if (isOwner(userId) &&
+          isValidNotification(request.resource.data) &&
           isImmutableIfPresent('id')) || isAdmin();
         allow delete: if isAdmin();
       }

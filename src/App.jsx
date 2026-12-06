@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard';
 import Modules from './pages/Modules';
 import Tasks from './pages/Tasks';
 import Schedule from './pages/Schedule';
+import ScheduleNotifications from './pages/ScheduleNotifications';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/AdminDashboard';
 
@@ -58,6 +59,14 @@ function AnimatedRoutes() {
           element={
             <ProtectedRoute>
               <Schedule />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/jadwal/notifikasi"
+          element={
+            <ProtectedRoute>
+              <ScheduleNotifications />
             </ProtectedRoute>
           }
         />

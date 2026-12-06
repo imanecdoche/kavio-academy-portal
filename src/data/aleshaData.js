@@ -495,3 +495,5 @@ export const aleshaPayments = [
     createdAtMs: 1794009600000,
   },
 ];
+
+export const aleshaNotifications = [];

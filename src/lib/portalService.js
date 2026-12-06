@@ -15,6 +15,7 @@ import {
   initialTasks,
   initialSchedules,
   initialPayments,
+  initialNotifications,
 } from '../data/mockData';
 import {
   aleshaUser,
@@ -22,6 +23,7 @@ import {
   aleshaTasks,
   aleshaSchedules,
   aleshaPayments,
+  aleshaNotifications,
 } from '../data/aleshaData';
 
 export function isAleshaAccount(identifier = '') {
@@ -39,6 +41,7 @@ export async function seedUserPortalIfEmpty(uid, selectedRole, identifier = '') 
   const baseTasks = useAlesha ? aleshaTasks : initialTasks;
   const baseSchedules = useAlesha ? aleshaSchedules : initialSchedules;
   const basePayments = useAlesha ? aleshaPayments : initialPayments;
+  const baseNotifications = useAlesha ? aleshaNotifications : initialNotifications;
 
   if (!snap.exists()) {
     const batch = writeBatch(db);
@@ -74,6 +77,13 @@ export async function seedUserPortalIfEmpty(uid, selectedRole, identifier = '') 
     for (const pay of basePayments) {
       batch.set(doc(db, 'users', uid, 'payments', pay.id), {
         ...pay,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const notif of baseNotifications) {
+      batch.set(doc(db, 'users', uid, 'notifications', notif.id), {
+        ...notif,
         updatedAt: serverTimestamp(),
       });
     }
@@ -191,7 +201,10 @@ export async function backfillMissingAleshaRoadmap(uid) {
   }
 }
 
-export function subscribePortalData(uid, { onUser, onModules, onTasks, onSchedules, onPayments, onError }) {
+export function subscribePortalData(
+  uid,
+  { onUser, onModules, onTasks, onSchedules, onPayments, onNotifications, onError }
+) {
   const unsubUser = onSnapshot(
     doc(db, 'users', uid),
     (snap) => {
@@ -254,12 +267,28 @@ export function subscribePortalData(uid, { onUser, onModules, onTasks, onSchedul
       )
     : () => {};
 
+  const unsubNotifications = onNotifications
+    ? onSnapshot(
+        collection(db, 'users', uid, 'notifications'),
+        (snap) => {
+          if (!snap.empty) {
+            const list = snap.docs
+              .map((d) => d.data())
+              .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            onNotifications(list);
+          }
+        },
+        onError
+      )
+    : () => {};
+
   return () => {
     unsubUser();
     unsubModules();
     unsubTasks();
     unsubSchedules();
     unsubPayments();
+    unsubNotifications();
   };
 }
 
@@ -283,12 +312,37 @@ export async function syncSubmitTask(uid, taskId, { answerText, fileName }, next
   await batch.commit();
 }
 
-export async function syncRescheduleSession(uid, sessionId, { newDate, newSlot, reason }) {
-  await updateDoc(doc(db, 'users', uid, 'schedules', sessionId), {
+export async function syncRescheduleSession(
+  uid,
+  sessionId,
+  { newDate, newSlot, reason },
+  notificationDoc = null
+) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'users', uid, 'schedules', sessionId), {
     status: 'menunggu_konfirmasi',
     rescheduleInfo: { newDate, newSlot, reason },
     updatedAt: serverTimestamp(),
   });
+  if (notificationDoc) {
+    batch.set(doc(db, 'users', uid, 'notifications', notificationDoc.id), {
+      ...notificationDoc,
+      updatedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
+}
+
+export async function syncMarkNotificationsRead(uid, notificationIds = []) {
+  if (!notificationIds.length) return;
+  const batch = writeBatch(db);
+  for (const id of notificationIds) {
+    batch.update(doc(db, 'users', uid, 'notifications', id), {
+      isRead: true,
+      updatedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
 }
 
 export async function syncCancelReschedule(uid, sessionId) {

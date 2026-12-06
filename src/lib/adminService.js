@@ -361,6 +361,10 @@ export async function adminRecordManualPayment(
 export async function adminResolveReschedule(student, schedule, decision = 'approve') {
   const batch = writeBatch(db);
   const info = schedule.rescheduleInfo;
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  const dateLabel = `${formatShortDateId(now)} • ${hh}:${min}`;
 
   const updates =
     decision === 'approve' && info
@@ -378,12 +382,38 @@ export async function adminResolveReschedule(student, schedule, decision = 'appr
           updatedAt: serverTimestamp(),
         };
 
+  const notifDoc = {
+    id: `notif-${Date.now()}`,
+    category: 'jadwal',
+    type: decision === 'approve' ? 'reschedule_approved' : 'reschedule_rejected',
+    scheduleId: schedule.id,
+    sessionTitle: schedule.title || 'Sesi Belajar',
+    originalSchedule: `${schedule.dateLabel || ''} • ${schedule.shortTime || schedule.time || ''}`.trim(),
+    requestedSchedule: info ? `${info.newDate} (${info.newSlot})` : '',
+    reason: info?.reason || null,
+    title:
+      decision === 'approve'
+        ? 'Request Perubahan Jadwal Diterima'
+        : 'Request Perubahan Jadwal Ditolak',
+    message:
+      decision === 'approve' && info
+        ? `Admin menyetujui perubahan jadwal ${schedule.title} ke ${info.newDate} (${info.newSlot}).`
+        : `Pengajuan reschedule untuk ${schedule.title} ditolak Admin. Jadwal tetap pada ${schedule.dateLabel} (${schedule.shortTime || schedule.time}).`,
+    dateLabel,
+    isRead: false,
+    createdAtMs: Date.now(),
+  };
+
   for (const acc of student.uids) {
     batch.set(
       doc(db, 'users', acc.uid, 'schedules', schedule.id),
       { ...schedule, ...updates },
       { merge: true }
     );
+    batch.set(doc(db, 'users', acc.uid, 'notifications', notifDoc.id), {
+      ...notifDoc,
+      updatedAt: serverTimestamp(),
+    });
   }
   await batch.commit();
 }

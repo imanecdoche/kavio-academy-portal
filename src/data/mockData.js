@@ -246,3 +246,21 @@ export const initialPayments = [
     createdAtMs: 1786492800000,
   },
 ];
+
+export const initialNotifications = [
+  {
+    id: 'notif-sch-3-sent',
+    category: 'jadwal',
+    type: 'reschedule_sent',
+    scheduleId: 'sch-3',
+    sessionTitle: 'Modul 4: Regular & Irregular Verbs',
+    originalSchedule: 'Senin, 7 Des 2026 • 15:30 WIB',
+    requestedSchedule: 'Selasa, 8 Des 2026 (15:30 WIB)',
+    reason: 'Ada kegiatan ekstrakurikuler di sekolah',
+    title: 'Request Perubahan Jadwal Terkirim',
+    message: 'Pengajuan reschedule untuk Modul 4 sedang menunggu konfirmasi Admin.',
+    dateLabel: 'Baru saja',
+    isRead: false,
+    createdAtMs: 1796200000000,
+  },
+];

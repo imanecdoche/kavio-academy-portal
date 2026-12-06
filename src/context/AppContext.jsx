@@ -14,6 +14,7 @@ import {
   syncCancelReschedule,
   syncCompleteModule,
   syncPackageAndPayment,
+  syncMarkNotificationsRead,
   isAleshaAccount,
   backfillMissingAleshaRoadmap,
 } from '../lib/portalService';
@@ -26,6 +27,7 @@ import {
   initialTasks,
   initialSchedules,
   initialPayments,
+  initialNotifications,
 } from '../data/mockData';
 import {
   aleshaUser,
@@ -33,6 +35,7 @@ import {
   aleshaTasks,
   aleshaSchedules,
   aleshaPayments,
+  aleshaNotifications,
 } from '../data/aleshaData';
 
 const AppContext = createContext(null);
@@ -47,6 +50,7 @@ export function AppProvider({ children }) {
   const [tasks, setTasks] = useState(initialTasks);
   const [schedules, setSchedules] = useState(initialSchedules);
   const [payments, setPayments] = useState(initialPayments);
+  const [notifications, setNotifications] = useState(initialNotifications);
   const [toast, setToast] = useState(null);
   const [modalLockCount, setModalLockCount] = useState(0);
   const toastTimerRef = useRef(null);
@@ -109,6 +113,7 @@ export function AppProvider({ children }) {
           onTasks: setTasks,
           onSchedules: setSchedules,
           onPayments: setPayments,
+          onNotifications: setNotifications,
           onError: (err) => {
             console.warn('Firestore sync standby:', err?.message || err);
           },
@@ -159,11 +164,13 @@ export function AppProvider({ children }) {
           setTasks(aleshaTasks);
           setSchedules(aleshaSchedules);
           setPayments(aleshaPayments);
+          setNotifications(aleshaNotifications);
         } else {
           setModules(initialModules);
           setTasks(initialTasks);
           setSchedules(initialSchedules);
           setPayments(initialPayments);
+          setNotifications(initialNotifications);
         }
         setIsAuthenticated(true);
 
@@ -206,6 +213,7 @@ export function AppProvider({ children }) {
     setTasks(initialTasks);
     setSchedules(initialSchedules);
     setPayments(initialPayments);
+    setNotifications(initialNotifications);
     showToast('Anda telah keluar dari akun KAVIO Academy.', 'info');
   }, [showToast]);
 
@@ -251,6 +259,31 @@ export function AppProvider({ children }) {
 
   const rescheduleSession = useCallback(
     (sessionId, { newDate, newSlot, reason }) => {
+      const target = schedules.find((s) => s.id === sessionId);
+      const now = new Date();
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      const dateLabel = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()} • ${hh}:${min}`;
+
+      const notificationDoc = {
+        id: `notif-${Date.now()}`,
+        category: 'jadwal',
+        type: 'reschedule_sent',
+        scheduleId: sessionId,
+        sessionTitle: target?.title || 'Sesi Belajar',
+        originalSchedule: target
+          ? `${target.dateLabel || ''} • ${target.shortTime || target.time || ''}`.trim()
+          : '',
+        requestedSchedule: `${newDate} (${newSlot})`,
+        reason: reason || null,
+        title: 'Request Perubahan Jadwal Terkirim',
+        message: `Pengajuan reschedule untuk ${target?.title || 'sesi ini'} ke ${newDate} (${newSlot}) menunggu konfirmasi Admin.`,
+        dateLabel,
+        isRead: false,
+        createdAtMs: Date.now(),
+      };
+
       setSchedules((prev) =>
         prev.map((s) => {
           if (s.id !== sessionId) return s;
@@ -261,16 +294,44 @@ export function AppProvider({ children }) {
           };
         })
       );
+      setNotifications((prev) => [notificationDoc, ...prev]);
 
       if (firebaseUser) {
-        syncRescheduleSession(firebaseUser.uid, sessionId, { newDate, newSlot, reason }).catch(
-          (err) => console.warn('Firestore reschedule error:', err)
-        );
+        syncRescheduleSession(
+          firebaseUser.uid,
+          sessionId,
+          { newDate, newSlot, reason },
+          notificationDoc
+        ).catch((err) => console.warn('Firestore reschedule error:', err));
       }
 
       showToast('Permintaan reschedule dikirim ke Admin & Kak Argon.', 'success');
     },
-    [firebaseUser, showToast]
+    [firebaseUser, schedules, showToast]
+  );
+
+  const markNotificationsRead = useCallback(
+    (ids) => {
+      const targetIds = ids && ids.length > 0
+        ? ids
+        : notifications.filter((n) => !n.isRead).map((n) => n.id);
+      if (!targetIds.length) return;
+
+      const idSet = new Set(targetIds);
+      setNotifications((prev) =>
+        prev.map((n) => (idSet.has(n.id) ? { ...n, isRead: true } : n))
+      );
+
+      if (firebaseUser) {
+        const persistedIds = targetIds.filter((id) => !String(id).startsWith('derived-'));
+        if (persistedIds.length > 0) {
+          syncMarkNotificationsRead(firebaseUser.uid, persistedIds).catch((err) =>
+            console.warn('Firestore markNotificationsRead error:', err)
+          );
+        }
+      }
+    },
+    [firebaseUser, notifications]
   );
 
   const cancelReschedule = useCallback(
@@ -441,6 +502,7 @@ export function AppProvider({ children }) {
         tasks,
         schedules,
         payments,
+        notifications,
         toast,
         showToast,
         dismissToast,
@@ -452,6 +514,7 @@ export function AppProvider({ children }) {
         submitTask,
         rescheduleSession,
         cancelReschedule,
+        markNotificationsRead,
         completeModuleProgress,
         submitPackageAction,
       }}
