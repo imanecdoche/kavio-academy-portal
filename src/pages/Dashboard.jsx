@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   CalendarClock,
   ShieldCheck,
   Layers,
+  Lock,
 } from 'lucide-react';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
 import { useApp } from '../context/AppContext';
@@ -27,7 +29,6 @@ import {
 } from '../components/ui/QuickMenuIcons';
 import RescheduleModal from '../components/modals/RescheduleModal';
 import RaportModal from '../components/modals/RaportModal';
-import PackagePaymentModal from '../components/modals/PackagePaymentModal';
 
 const quickMenus = [
   {
@@ -63,20 +64,18 @@ const quickMenus = [
 ];
 
 export default function Dashboard() {
-  const { user, role, schedules } = useApp();
+  const { user, role, schedules, lockScroll, unlockScroll } = useApp();
   const navigate = useNavigate();
 
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [raportOpen, setRaportOpen] = useState(false);
-  const [packageModalState, setPackageModalState] = useState({
-    open: false,
-    tab: 'ringkasan',
-    actionType: 'perpanjang',
-  });
+  const [maintenanceDialogOpen, setMaintenanceDialogOpen] = useState(false);
 
-  const openPackageModal = (tab = 'ringkasan', actionType = 'perpanjang') => {
-    setPackageModalState({ open: true, tab, actionType });
-  };
+  useEffect(() => {
+    if (!maintenanceDialogOpen) return;
+    lockScroll();
+    return () => unlockScroll();
+  }, [maintenanceDialogOpen, lockScroll, unlockScroll]);
 
   const activePkg = user.activePackage || {
     tierCode: 'GROW',
@@ -276,74 +275,75 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/* Paket Belajar Aktif */}
-      <section className="rounded-3xl bg-white p-4 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.08)] space-y-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#0F294A] flex items-center justify-center shrink-0">
-              <Layers size={19} />
+      {/* Paket Belajar Aktif (Terkunci / Dalam Perbaikan) */}
+      <section className="relative rounded-3xl bg-white p-4 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.08)] overflow-hidden">
+        <div className="space-y-3 pointer-events-none select-none opacity-65" aria-hidden="true">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#0F294A] flex items-center justify-center shrink-0">
+                <Layers size={19} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                  Paket Belajar Aktif
+                </p>
+                <h3 className="text-[15px] font-extrabold text-[#0F172A] truncate">
+                  Paket {activeTier.name} • {activeDuration.shortName}
+                </h3>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
-                Paket Belajar Aktif
-              </p>
-              <h3 className="text-[15px] font-extrabold text-[#0F172A] truncate">
-                Paket {activeTier.name} • {activeDuration.shortName}
-              </h3>
-            </div>
-          </div>
-          <span
-            className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
-              activePkg.billingStatus === 'lunas'
-                ? 'bg-[#ECFDF5] text-[#047857]'
+            <span
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                activePkg.billingStatus === 'lunas'
+                  ? 'bg-[#ECFDF5] text-[#047857]'
+                  : activePkg.billingStatus === 'dp_terbayar'
+                  ? 'bg-amber-50 text-amber-800'
+                  : 'bg-blue-50 text-[#1D4ED8]'
+              }`}
+            >
+              {activePkg.billingStatus === 'lunas'
+                ? 'Lunas'
                 : activePkg.billingStatus === 'dp_terbayar'
-                ? 'bg-amber-50 text-amber-800'
-                : 'bg-blue-50 text-[#1D4ED8]'
-            }`}
-          >
-            {activePkg.billingStatus === 'lunas'
-              ? 'Lunas'
-              : activePkg.billingStatus === 'dp_terbayar'
-              ? 'DP Terbayar'
-              : 'Menunggu Verifikasi'}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between text-[12px] text-[#475569] bg-slate-50 rounded-xl px-3 py-2">
-          <span>
-            {activePkg.sessionsPerMonth} Sesi/Bln ({activePkg.minutesPerSession} mnt) • {activePkg.startDate} – {activePkg.endDate}
-          </span>
-          <span className="font-bold text-[#0F294A] whitespace-nowrap ml-2">
-            {formatIDR(activePkg.pricePerMonth)}/bln
-          </span>
-        </div>
-
-        {isWali ? (
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => openPackageModal('kelola', 'perpanjang')}
-              className="py-2.5 px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12.5px] font-bold shadow-[0_4px_0_0_#1E40AF] active:translate-y-[2px] active:shadow-[0_2px_0_0_#1E40AF] transition-all whitespace-nowrap cursor-pointer"
-            >
-              Perpanjang / Ganti
-            </button>
-            <button
-              type="button"
-              onClick={() => openPackageModal('ringkasan')}
-              className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] text-[12.5px] font-bold transition whitespace-nowrap cursor-pointer"
-            >
-              Riwayat Bayar
-            </button>
+                ? 'DP Terbayar'
+                : 'Menunggu Verifikasi'}
+            </span>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => openPackageModal('ringkasan')}
-            className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F294A] text-[12.5px] font-bold transition whitespace-nowrap cursor-pointer"
-          >
-            Lihat Detail Paket & Riwayat Pembayaran
-          </button>
-        )}
+
+          <div className="flex items-center justify-between text-[12px] text-[#475569] bg-slate-50 rounded-xl px-3 py-2">
+            <span>
+              {activePkg.sessionsPerMonth} Sesi/Bln ({activePkg.minutesPerSession} mnt) • {activePkg.startDate} – {activePkg.endDate}
+            </span>
+            <span className="font-bold text-[#0F294A] whitespace-nowrap ml-2">
+              {formatIDR(activePkg.pricePerMonth)}/bln
+            </span>
+          </div>
+
+          {isWali ? (
+            <div className="grid grid-cols-2 gap-2">
+              <div className="py-2.5 px-3 rounded-xl bg-[#2563EB] text-white text-[12.5px] font-bold text-center whitespace-nowrap">
+                Perpanjang / Ganti
+              </div>
+              <div className="py-2.5 px-3 rounded-xl bg-slate-100 text-[#0F172A] text-[12.5px] font-bold text-center whitespace-nowrap">
+                Riwayat Bayar
+              </div>
+            </div>
+          ) : (
+            <div className="w-full py-2.5 px-3 rounded-xl bg-slate-100 text-[#0F294A] text-[12.5px] font-bold text-center whitespace-nowrap">
+              Lihat Detail Paket & Riwayat Pembayaran
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMaintenanceDialogOpen(true)}
+          aria-label="Fitur sedang dalam perbaikan"
+          className="absolute inset-0 z-10 bg-slate-900/45 backdrop-blur-[1.5px] flex items-center justify-center cursor-pointer transition hover:bg-slate-900/50 active:bg-slate-900/55"
+        >
+          <span className="w-12 h-12 rounded-2xl bg-slate-950/75 text-white shadow-lg flex items-center justify-center">
+            <Lock size={22} strokeWidth={2.2} />
+          </span>
+        </button>
       </section>
 
       {/* Banner Pantauan Wali Murid */}
@@ -386,12 +386,52 @@ export default function Dashboard() {
         session={todaySession}
       />
       <RaportModal isOpen={raportOpen} onClose={() => setRaportOpen(false)} />
-      <PackagePaymentModal
-        isOpen={packageModalState.open}
-        onClose={() => setPackageModalState((prev) => ({ ...prev, open: false }))}
-        initialTab={packageModalState.tab}
-        initialActionType={packageModalState.actionType}
-      />
+
+      {createPortal(
+        <AnimatePresence>
+          {maintenanceDialogOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setMaintenanceDialogOpen(false)}
+                className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              />
+              <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="maintenance-dialog-title"
+                initial={{ opacity: 0, scale: 0.94, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 8 }}
+                transition={{ duration: 0.18 }}
+                className="relative z-10 w-full max-w-[340px] rounded-3xl bg-white p-6 shadow-2xl text-center space-y-4"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-slate-100 text-[#0F294A] mx-auto flex items-center justify-center">
+                  <Lock size={22} />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 id="maintenance-dialog-title" className="text-[16px] font-bold text-[#0F172A]">
+                    Fitur Dalam Perbaikan
+                  </h3>
+                  <p className="text-[13px] text-[#475569] leading-relaxed">
+                    Fitur ini sedang dalam perbaikan. Silakan coba lagi nanti.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMaintenanceDialogOpen(false)}
+                  className="w-full py-3 rounded-xl bg-[#0F294A] hover:bg-[#0F172A] text-white text-[13.5px] font-bold transition cursor-pointer"
+                >
+                  Oke
+                </button>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </motion.div>
   );
 }
