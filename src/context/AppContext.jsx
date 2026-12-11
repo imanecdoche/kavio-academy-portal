@@ -49,8 +49,56 @@ import {
 } from '../data/aleshaData';
 
 const AppContext = createContext(null);
+const THEME_STORAGE_KEY = 'kavio-theme';
+
+function getStoredTheme() {
+  if (typeof window === 'undefined') return 'dark';
+  try {
+    const val = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return val === 'light' || val === 'dark' || val === 'system' ? val : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+function getSystemTheme() {
+  if (typeof window === 'undefined' || !window.matchMedia) return 'dark';
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
 
 export function AppProvider({ children }) {
+  const [theme, setThemeState] = useState(getStoredTheme);
+  const [systemTheme, setSystemTheme] = useState(getSystemTheme);
+  const resolvedTheme = theme === 'system' ? systemTheme : theme;
+
+  const setTheme = useCallback((nextTheme) => {
+    const normalized = nextTheme === 'light' || nextTheme === 'system' ? nextTheme : 'dark';
+    setThemeState(normalized);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, normalized);
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const handleChange = () => setSystemTheme(mq.matches ? 'light' : 'dark');
+    mq.addEventListener?.('change', handleChange);
+    return () => mq.removeEventListener?.('change', handleChange);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', resolvedTheme === 'light' ? '#f3f4f6' : '#0b0b0c');
+    }
+  }, [resolvedTheme]);
   const [firebaseUser, setFirebaseUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -632,6 +680,9 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider
       value={{
+        theme,
+        resolvedTheme,
+        setTheme,
         authReady,
         firebaseUser,
         isAuthenticated,

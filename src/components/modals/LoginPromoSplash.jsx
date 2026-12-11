@@ -101,7 +101,7 @@ export default function LoginPromoSplash() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
             onClick={() => {
               if (canClose) dismissLoginPromoSplash();
             }}
@@ -112,16 +112,16 @@ export default function LoginPromoSplash() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="login-promo-splash-title"
-            initial={{ opacity: 0, scale: 0.95, y: 12 }}
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-[360px] rounded-2xl overflow-hidden bg-[#F7F6F2] border border-[#E5E1D8]"
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+            className="tactile-panel relative z-10 w-full max-w-[360px] overflow-hidden"
           >
-            {/* Hero Poster Header */}
-            <div className="bg-[#0F294A] text-white px-6 pt-5 pb-6">
+            {/* Hero Header */}
+            <div className="bg-[var(--bg-surface)] px-6 pt-5 pb-6 border-b border-[var(--border-hairline)]">
               <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#5EEAD4]">
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
                   <Ticket size={14} strokeWidth={1.7} />
                   <span>Penawaran Spesial</span>
                 </span>
@@ -133,8 +133,8 @@ export default function LoginPromoSplash() {
                   aria-label={canClose ? 'Tutup promo' : `Tutup tersedia dalam ${secondsLeft} detik`}
                   className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-colors shrink-0 ${
                     canClose
-                      ? 'bg-white/10 hover:bg-white/20 text-white cursor-pointer'
-                      : 'text-white cursor-default'
+                      ? 'tactile-btn-secondary'
+                      : 'text-[var(--text-primary)] cursor-default'
                   }`}
                 >
                   {!canClose ? (
@@ -151,7 +151,7 @@ export default function LoginPromoSplash() {
                           cy={RING_SIZE / 2}
                           r={RING_RADIUS}
                           fill="none"
-                          stroke="rgba(255, 255, 255, 0.18)"
+                          stroke="var(--border-elevated)"
                           strokeWidth="2"
                         />
                         <circle
@@ -159,14 +159,14 @@ export default function LoginPromoSplash() {
                           cy={RING_SIZE / 2}
                           r={RING_RADIUS}
                           fill="none"
-                          stroke="#5EEAD4"
+                          stroke="var(--accent)"
                           strokeWidth="2"
                           strokeLinecap="round"
                           strokeDasharray={RING_CIRCUMFERENCE}
                           strokeDashoffset={strokeDashoffset}
                         />
                       </svg>
-                      <span className="absolute text-[12px] font-bold tabular-nums leading-none">
+                      <span className="absolute text-[12px] font-mono font-semibold tabular-nums leading-none">
                         {secondsLeft}
                       </span>
                     </>
@@ -177,54 +177,51 @@ export default function LoginPromoSplash() {
               </div>
 
               <div className="mt-4 space-y-1.5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/75">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                   Promo Perpanjangan Paket
                 </p>
                 <h2
                   id="login-promo-splash-title"
-                  className="text-[36px] font-bold tracking-tight leading-none text-white tabular-nums"
+                  className="text-[32px] font-semibold tracking-tight leading-none text-[var(--text-primary)] tabular-nums"
                 >
                   Gratis 3 Sesi
                 </h2>
-                <p className="text-[16px] font-semibold text-[#5EEAD4] leading-6">
+                <p className="text-[15.5px] font-semibold text-[var(--accent)] leading-6">
                   Untuk perpanjangan +2 bulan
                 </p>
               </div>
 
-              <p className="text-[12.5px] text-white/80 leading-5 mt-3">
+              <p className="text-[12.5px] text-[var(--text-secondary)] leading-5 mt-3">
                 Halo {isWali ? user.guardianName : user.name}, tambah 3 sesi bimbingan gratis
                 langsung saat memperpanjang paket belajar +2 bulan.
               </p>
             </div>
 
-            {/* Accent Structural Seam */}
-            <div className="h-1 w-full bg-[#0F766E]" />
-
-            {/* Lower Paper Coupon Body */}
+            {/* Coupon Body */}
             <div className="p-5 space-y-4">
               {/* Highlight Breakdown */}
-              <div className="bg-[#FFFFFF] border border-[#E5E1D8] rounded-xl grid grid-cols-2 divide-x divide-[#E5E1D8]">
+              <div className="tactile-well grid grid-cols-2 divide-x divide-[var(--border-hairline)]">
                 <div className="p-3">
-                  <p className="text-[11px] font-medium text-[#6B7280]">Bonus Langsung</p>
-                  <p className="text-[14px] font-bold text-[#0F766E] mt-0.5 tabular-nums whitespace-nowrap">
+                  <p className="text-[11px] font-medium text-[var(--text-secondary)]">Bonus Langsung</p>
+                  <p className="text-[13.5px] font-semibold font-mono text-[var(--status-success)] mt-0.5 tabular-nums whitespace-nowrap">
                     +3 Sesi Gratis
                   </p>
                 </div>
                 <div className="p-3">
-                  <p className="text-[11px] font-medium text-[#6B7280]">Ketentuan</p>
-                  <p className="text-[14px] font-bold text-[#111827] mt-0.5 tabular-nums whitespace-nowrap">
+                  <p className="text-[11px] font-medium text-[var(--text-secondary)]">Ketentuan</p>
+                  <p className="text-[13.5px] font-semibold text-[var(--text-primary)] mt-0.5 tabular-nums whitespace-nowrap">
                     Perpanjang +2 Bln
                   </p>
                 </div>
               </div>
 
               {/* Coupon Code Strip */}
-              <div className="bg-[#FFFFFF] border border-dashed border-[#C7C1B5] rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+              <div className="tactile-well !border-dashed !border-[var(--border-elevated)] px-4 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  <span className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     Kode Voucher
                   </span>
-                  <span className="font-mono text-[15px] font-bold tracking-wider text-[#0F294A]">
+                  <span className="font-mono text-[15px] font-semibold tracking-wider text-[var(--accent)]">
                     {voucherCode}
                   </span>
                 </div>
@@ -232,7 +229,7 @@ export default function LoginPromoSplash() {
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  className="h-8 px-3 rounded-lg bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A] text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  className="tactile-btn-secondary h-8 px-3 text-[12px] shrink-0 whitespace-nowrap"
                 >
                   {copied ? <CheckIcon size={13} /> : <Copy size={13} strokeWidth={1.6} />}
                   <span>{copied ? 'Tersalin' : 'Salin'}</span>
@@ -246,7 +243,7 @@ export default function LoginPromoSplash() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={dismissLoginPromoSplash}
-                  className="w-full h-11 rounded-xl bg-[#0F766E] hover:bg-[#0D655E] active:scale-[0.99] text-white text-[13.5px] font-bold flex items-center justify-center gap-2 transition whitespace-nowrap"
+                  className="tactile-btn-primary w-full h-11 text-[13.5px] whitespace-nowrap"
                 >
                   <WhatsAppIcon size={16} />
                   <span>Klaim Promo Sekarang</span>
@@ -257,10 +254,10 @@ export default function LoginPromoSplash() {
                   type="button"
                   disabled={!canClose}
                   onClick={dismissLoginPromoSplash}
-                  className={`w-full h-10 rounded-xl text-[13px] font-semibold transition-colors ${
+                  className={`w-full h-10 rounded-full text-[13px] font-medium transition-colors ${
                     canClose
-                      ? 'bg-transparent hover:bg-[#EFECE6] text-[#4B5563] hover:text-[#111827] cursor-pointer'
-                      : 'bg-transparent text-[#9CA3AF] cursor-not-allowed'
+                      ? 'tactile-btn-ghost'
+                      : 'bg-transparent text-[var(--text-muted)] cursor-not-allowed'
                   }`}
                 >
                   Nanti Saja

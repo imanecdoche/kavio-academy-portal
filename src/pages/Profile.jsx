@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Award, HelpCircle, LogOut, History, Layers } from 'lucide-react';
 import TopHeader from '../components/layout/TopHeader';
 import BottomSheet from '../components/ui/BottomSheet';
+import ThemeSelector from '../components/ui/ThemeSelector';
 import RaportModal from '../components/modals/RaportModal';
 import PackagePaymentModal from '../components/modals/PackagePaymentModal';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
@@ -56,7 +57,7 @@ export default function Profile() {
             type="button"
             onClick={() => showToast('Pengaturan akun dikelola oleh Admin KAVIO.', 'info')}
             aria-label="Pengaturan"
-            className="w-10 h-10 -mr-2 rounded-xl flex items-center justify-center text-[#111827] hover:bg-[#EFECE6] transition-colors cursor-pointer"
+            className="tactile-btn-ghost w-9 h-9 -mr-1.5 rounded-full text-[var(--text-primary)]"
           >
             <SettingsIcon size={20} />
           </button>
@@ -65,8 +66,8 @@ export default function Profile() {
 
       <div className="px-4 pt-6 pb-8 space-y-6">
         {/* Identity Header */}
-        <section className="bg-white border border-[#E5E1D8] rounded-2xl p-6 flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-[#0F294A] text-white font-bold text-[20px] flex items-center justify-center shrink-0">
+        <section className="tactile-card p-6 flex items-center gap-4">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--bg-thumb)] border border-[var(--border-elevated)] shadow-[var(--shadow-elevated)] text-[var(--text-primary)] font-semibold text-[20px] flex items-center justify-center shrink-0">
             {(isWali ? user.guardianName : user.name)
               .split(' ')
               .slice(0, 2)
@@ -75,37 +76,37 @@ export default function Profile() {
               .toUpperCase()}
           </div>
           <div className="min-w-0">
-            <h2 className="text-[18px] font-bold text-[#111827] leading-6 truncate">
+            <h2 className="text-[18px] font-semibold text-[var(--text-primary)] leading-6 truncate">
               {isWali ? user.guardianName : user.name}
             </h2>
-            <p className="text-[12.5px] font-medium text-[#4B5563] mt-0.5 truncate">
+            <p className="text-[12.5px] font-medium text-[var(--text-secondary)] mt-0.5 truncate">
               {isWali
                 ? `Wali Murid • ${user.name}`
                 : `${user.level} • ${user.levelTitle}`}
             </p>
-            <p className="text-[11.5px] font-semibold text-[#6B7280] mt-1 tabular-nums">
+            <p className="text-[11.5px] font-mono font-medium text-[var(--text-muted)] mt-1 tabular-nums">
               ID: {user.id}
             </p>
           </div>
         </section>
 
         {/* Academic Stats Strip */}
-        <section className="rounded-2xl bg-white border border-[#E5E1D8] p-4 grid grid-cols-3 divide-x divide-[#E5E1D8] text-center">
+        <section className="tactile-card p-4 grid grid-cols-3 divide-x divide-[var(--border-hairline)] text-center">
           <div className="px-2">
-            <p className="text-[11px] font-medium text-[#4B5563]">Kehadiran</p>
-            <p className="text-[16px] font-bold text-[#111827] mt-0.5 tabular-nums whitespace-nowrap">
+            <p className="text-[11px] font-medium text-[var(--text-secondary)]">Kehadiran</p>
+            <p className="text-[16px] font-semibold font-mono text-[var(--text-primary)] mt-0.5 tabular-nums whitespace-nowrap">
               {user.stats.attendance}%
             </p>
           </div>
           <div className="px-2">
-            <p className="text-[11px] font-medium text-[#4B5563]">Modul Selesai</p>
-            <p className="text-[16px] font-bold text-[#111827] mt-0.5 tabular-nums whitespace-nowrap">
+            <p className="text-[11px] font-medium text-[var(--text-secondary)]">Modul Selesai</p>
+            <p className="text-[16px] font-semibold font-mono text-[var(--text-primary)] mt-0.5 tabular-nums whitespace-nowrap">
               {user.stats.completedModules} Modul
             </p>
           </div>
           <div className="px-2">
-            <p className="text-[11px] font-medium text-[#4B5563]">Total Sesi</p>
-            <p className="text-[16px] font-bold text-[#111827] mt-0.5 tabular-nums whitespace-nowrap">
+            <p className="text-[11px] font-medium text-[var(--text-secondary)]">Total Sesi</p>
+            <p className="text-[16px] font-semibold font-mono text-[var(--text-primary)] mt-0.5 tabular-nums whitespace-nowrap">
               {user.stats.totalHours} Jam
             </p>
           </div>
@@ -114,10 +115,10 @@ export default function Profile() {
         {/* Grouped Menu */}
         <div className="space-y-4">
           <div className="space-y-2">
-            <h3 className="px-1 text-[11px] font-bold tracking-wider text-[#4B5563] uppercase">
+            <h3 className="px-1 text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
               Informasi Akun
             </h3>
-            <div className="rounded-2xl bg-white border border-[#E5E1D8] divide-y divide-[#E5E1D8] overflow-hidden">
+            <div className="tactile-card divide-y divide-[var(--border-hairline)] overflow-hidden">
               <MenuRow
                 icon={UserIcon}
                 label="Informasi Pribadi & Akun"
@@ -132,10 +133,10 @@ export default function Profile() {
           </div>
 
           <div className="space-y-2">
-            <h3 className="px-1 text-[11px] font-bold tracking-wider text-[#4B5563] uppercase">
+            <h3 className="px-1 text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
               Akademik & Aktivitas
             </h3>
-            <div className="rounded-2xl bg-white border border-[#E5E1D8] divide-y divide-[#E5E1D8] overflow-hidden">
+            <div className="tactile-card divide-y divide-[var(--border-hairline)] overflow-hidden">
               <MenuRow
                 icon={Layers}
                 label={isWali ? 'Paket Belajar, Perpanjang & Bayar' : 'Paket Belajar & Riwayat Pembayaran'}
@@ -160,10 +161,17 @@ export default function Profile() {
           </div>
 
           <div className="space-y-2">
-            <h3 className="px-1 text-[11px] font-bold tracking-wider text-[#4B5563] uppercase">
-              Lainnya
+            <h3 className="px-1 text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+              Tampilan & Lainnya
             </h3>
-            <div className="rounded-2xl bg-white border border-[#E5E1D8] divide-y divide-[#E5E1D8] overflow-hidden">
+            <div className="tactile-card divide-y divide-[var(--border-hairline)] overflow-hidden">
+              <div className="px-4 py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[13.5px] font-medium text-[var(--text-primary)]">
+                  Tema Tampilan
+                </span>
+                <ThemeSelector />
+              </div>
+
               {pushSupported && (
                 <>
                   <button
@@ -172,25 +180,25 @@ export default function Profile() {
                     onClick={() =>
                       pushEnabled ? disablePushNotifications() : enablePushNotifications()
                     }
-                    className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-[#F7F6F2] transition-colors text-left cursor-pointer disabled:opacity-60"
+                    className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-[var(--ghost-hover)] transition-colors text-left cursor-pointer disabled:opacity-60"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <BellIcon
                         size={18}
                         active={pushEnabled}
-                        className={pushEnabled ? 'text-[#0F766E] shrink-0' : 'text-[#0F294A] shrink-0'}
+                        className={pushEnabled ? 'text-[var(--status-success)] shrink-0' : 'text-[var(--accent)] shrink-0'}
                       />
-                      <span className="text-[13.5px] font-semibold text-[#111827] truncate">
+                      <span className="text-[13.5px] font-medium text-[var(--text-primary)] truncate">
                         Notifikasi Push
                       </span>
                     </div>
                     <span
                       className={`text-[11.5px] font-semibold whitespace-nowrap shrink-0 ${
                         pushEnabled
-                          ? 'text-[#0F766E]'
+                          ? 'text-[var(--status-success)]'
                           : pushPermission === 'denied'
-                          ? 'text-[#B91C1C]'
-                          : 'text-[#6B7280]'
+                          ? 'text-[var(--status-danger)]'
+                          : 'text-[var(--text-muted)]'
                       }`}
                     >
                       {pushBusy
@@ -206,12 +214,12 @@ export default function Profile() {
                     <button
                       type="button"
                       onClick={sendTestPushNotification}
-                      className="w-full h-11 px-4 flex items-center justify-between gap-3 hover:bg-[#F7F6F2] transition-colors text-left cursor-pointer"
+                      className="w-full h-11 px-4 flex items-center justify-between gap-3 hover:bg-[var(--ghost-hover)] transition-colors text-left cursor-pointer"
                     >
-                      <span className="text-[12.5px] font-semibold text-[#1D4ED8] pl-7">
+                      <span className="text-[12.5px] font-medium text-[var(--accent)] pl-7">
                         Kirim Tes Notifikasi ke Perangkat Ini
                       </span>
-                      <ChevronRightIcon size={16} className="text-[#6B7280] shrink-0" />
+                      <ChevronRightIcon size={16} className="text-[var(--text-muted)] shrink-0" />
                     </button>
                   )}
                 </>
@@ -221,29 +229,29 @@ export default function Profile() {
                 href={`https://wa.me/${user.adminWhatsApp}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-[#F7F6F2] transition-colors"
+                className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-[var(--ghost-hover)] transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <WhatsAppIcon size={18} className="shrink-0" />
-                  <span className="text-[13.5px] font-semibold text-[#111827] truncate">
+                  <span className="text-[13.5px] font-medium text-[var(--text-primary)] truncate">
                     Hubungi Admin KAVIO (WhatsApp)
                   </span>
                 </div>
-                <ChevronRightIcon size={16} className="text-[#6B7280] shrink-0" />
+                <ChevronRightIcon size={16} className="text-[var(--text-muted)] shrink-0" />
               </a>
 
               <button
                 type="button"
                 onClick={() => setConfirmLogoutOpen(true)}
-                className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-red-50/40 transition-colors text-left cursor-pointer"
+                className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-[var(--status-danger-bg)] transition-colors text-left cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <LogOut size={18} className="text-[#B91C1C] shrink-0" />
-                  <span className="text-[13.5px] font-semibold text-[#B91C1C] truncate">
+                  <LogOut size={18} className="text-[var(--status-danger)] shrink-0" />
+                  <span className="text-[13.5px] font-medium text-[var(--status-danger)] truncate">
                     Keluar Akun
                   </span>
                 </div>
-                <ChevronRightIcon size={16} className="text-[#B91C1C]/60 shrink-0" />
+                <ChevronRightIcon size={16} className="text-[var(--status-danger)] opacity-60 shrink-0" />
               </button>
             </div>
           </div>
@@ -289,14 +297,14 @@ export default function Profile() {
         {infoSheet === 'history' && (
           <div className="space-y-2 text-[13px]">
             {completedSchedules.length === 0 ? (
-              <p className="text-[#4B5563] text-center py-4">
+              <p className="text-[var(--text-secondary)] text-center py-4">
                 Belum ada sesi yang ditandai selesai.
               </p>
             ) : (
               completedSchedules.map((sch) => (
-                <div key={sch.id} className="p-3 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8]">
-                  <p className="font-bold text-[#111827]">{sch.title}</p>
-                  <p className="text-[#4B5563] text-[12px] mt-0.5">
+                <div key={sch.id} className="tactile-well p-3">
+                  <p className="font-semibold text-[var(--text-primary)]">{sch.title}</p>
+                  <p className="text-[var(--text-secondary)] text-[12px] mt-0.5">
                     {sch.dateLabel} • {sch.shortTime} • {sch.teacher}
                   </p>
                 </div>
@@ -306,13 +314,13 @@ export default function Profile() {
         )}
 
         {infoSheet === 'help' && (
-          <div className="space-y-3 text-[13px] text-[#4B5563] leading-5">
+          <div className="space-y-3 text-[13px] text-[var(--text-secondary)] leading-5">
             <p>
-              Gunakan menu <strong className="text-[#111827]">Modul Belajar</strong> untuk mengulang materi Metode Logika Balok kapan saja sebelum sesi dimulai.
+              Gunakan menu <strong className="text-[var(--text-primary)]">Modul Belajar</strong> untuk mengulang materi Metode Logika Balok kapan saja sebelum sesi dimulai.
             </p>
             <p>
               Jika membutuhkan penjadwalan ulang, gunakan tombol{' '}
-              <strong className="text-[#111827]">Ajukan Reschedule</strong> maksimal H-1 sebelum sesi.
+              <strong className="text-[var(--text-primary)]">Ajukan Reschedule</strong> maksimal H-1 sebelum sesi.
             </p>
           </div>
         )}
@@ -328,14 +336,14 @@ export default function Profile() {
           <button
             type="button"
             onClick={() => setConfirmLogoutOpen(false)}
-            className="flex-1 h-11 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] font-semibold text-[13.5px] transition-colors cursor-pointer"
+            className="tactile-btn-secondary flex-1 h-11 text-[13.5px]"
           >
             Batal
           </button>
           <button
             type="button"
             onClick={handleConfirmLogout}
-            className="flex-1 h-11 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white font-semibold text-[13.5px] transition-colors cursor-pointer"
+            className="tactile-btn-danger flex-1 h-11 text-[13.5px]"
           >
             Ya, Keluar
           </button>
@@ -350,22 +358,22 @@ function MenuRow({ icon: Icon, label, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-[#F7F6F2] transition-colors text-left cursor-pointer"
+      className="w-full h-12 px-4 flex items-center justify-between gap-3 hover:bg-[var(--ghost-hover)] transition-colors text-left cursor-pointer"
     >
       <div className="flex items-center gap-3 min-w-0">
-        <Icon size={18} className="text-[#0F294A] shrink-0" />
-        <span className="text-[13.5px] font-semibold text-[#111827] truncate">{label}</span>
+        <Icon size={18} className="text-[var(--accent)] shrink-0" />
+        <span className="text-[13.5px] font-medium text-[var(--text-primary)] truncate">{label}</span>
       </div>
-      <ChevronRightIcon size={16} className="text-[#6B7280] shrink-0" />
+      <ChevronRightIcon size={16} className="text-[var(--text-muted)] shrink-0" />
     </button>
   );
 }
 
 function InfoItem({ label, value }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2 border-b border-[#E5E1D8] last:border-0">
-      <span className="text-[#4B5563]">{label}</span>
-      <span className="font-semibold text-[#111827] text-right">{value}</span>
+    <div className="flex items-center justify-between gap-3 py-2 border-b border-[var(--border-hairline)] last:border-0">
+      <span className="text-[var(--text-secondary)]">{label}</span>
+      <span className="font-semibold text-[var(--text-primary)] text-right">{value}</span>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Clock, MapPin, ArrowUpRight, Video, FileText, Award, Ticket } from 'lucide-react';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
+import logoWhite from '../assets/kavio_academy_logo_white.png';
 import { useApp } from '../context/AppContext';
 import { aleshaUser } from '../data/aleshaData';
 import { PACKAGE_TIERS, DURATION_PACKAGES, formatIDR } from '../data/packageCatalog';
@@ -37,6 +38,7 @@ export default function Dashboard() {
   const {
     user,
     role,
+    resolvedTheme,
     schedules,
     lockScroll,
     unlockScroll,
@@ -130,7 +132,7 @@ export default function Dashboard() {
       {/* Top Identity Header */}
       <header className="flex items-center justify-between gap-3 py-1">
         <img
-          src={logoNavy}
+          src={resolvedTheme === 'dark' ? logoWhite : logoNavy}
           alt="KAVIO Academy"
           className="h-7 w-auto object-contain shrink-0"
         />
@@ -141,39 +143,39 @@ export default function Dashboard() {
           className="flex items-center gap-2.5 text-right min-w-0 cursor-pointer group"
         >
           <div className="min-w-0">
-            <p className="text-[13px] font-bold text-[#111827] truncate leading-4">
+            <p className="text-[13px] font-semibold text-[var(--text-primary)] truncate leading-4">
               {displayName}
             </p>
-            <p className="text-[11px] font-medium text-[#4B5563] truncate leading-4">
+            <p className="text-[11px] font-medium text-[var(--text-secondary)] truncate leading-4">
               {isWali ? `Wali ${user.name}` : user.level}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-[#0F294A] text-white font-bold text-[13px] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-full bg-[var(--bg-thumb)] border border-[var(--border-elevated)] shadow-[var(--shadow-elevated)] text-[var(--text-primary)] font-semibold text-[13px] flex items-center justify-center shrink-0">
             {initials}
           </div>
         </button>
       </header>
 
-      {/* Editorial Context Bar */}
-      <div className="flex items-center justify-between gap-3 py-2 border-y border-[#E5E1D8] text-[12px] text-[#4B5563]">
+      {/* Hairline Context Bar */}
+      <div className="flex items-center justify-between gap-3 py-2 border-y border-[var(--border-hairline)] text-[12px] text-[var(--text-secondary)]">
         <span className="truncate font-medium">
           {isWali ? `Siswa: ${user.name}` : `Wali: ${user.guardianName}`}
         </span>
-        <span className="font-semibold text-[#111827] whitespace-nowrap tabular-nums">
+        <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
           {user.streakDays} Hari Aktif
         </span>
       </div>
 
       {/* Push Notification Opt-In Banner */}
       {pushSupported && !pushEnabled && pushPermission !== 'denied' && !pushBannerDismissed && (
-        <div className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 flex items-center justify-between gap-3">
+        <div className="tactile-card p-4 flex items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
-            <BellIcon size={18} className="text-[#1D4ED8] shrink-0 mt-0.5" />
+            <BellIcon size={18} className="text-[var(--accent)] shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <p className="text-[13px] font-bold text-[#111827] leading-5">
+              <p className="text-[13px] font-semibold text-[var(--text-primary)] leading-5">
                 Aktifkan Pengingat &amp; Notifikasi
               </p>
-              <p className="text-[11.5px] text-[#4B5563] leading-4 mt-0.5">
+              <p className="text-[11.5px] text-[var(--text-secondary)] leading-4 mt-0.5">
                 Terima info nilai tugas, status reschedule, dan pengingat 5 jam sebelum sesi.
               </p>
             </div>
@@ -183,7 +185,7 @@ export default function Dashboard() {
               type="button"
               disabled={pushBusy}
               onClick={enablePushNotifications}
-              className="h-9 px-3 rounded-xl bg-[#0F294A] hover:bg-[#111827] disabled:opacity-50 text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+              className="tactile-btn-primary h-8 px-3 text-[12px] whitespace-nowrap"
             >
               {pushBusy ? 'Memproses...' : 'Aktifkan'}
             </button>
@@ -191,7 +193,7 @@ export default function Dashboard() {
               type="button"
               onClick={() => setPushBannerDismissed(true)}
               aria-label="Tutup ajakan notifikasi"
-              className="w-8 h-9 rounded-xl text-[#6B7280] hover:bg-[#EFECE6] flex items-center justify-center cursor-pointer"
+              className="tactile-btn-ghost w-8 h-8 rounded-full"
             >
               <XIcon size={14} />
             </button>
@@ -201,44 +203,44 @@ export default function Dashboard() {
 
       {/* Primary Session Focus Card */}
       {todaySession && (
-        <section className="rounded-2xl bg-[#0F294A] text-white p-5 space-y-4">
+        <section className="tactile-panel p-5 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
-              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/75">
-                <CalendarIcon size={16} className="text-white/80 shrink-0" />
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+                <CalendarIcon size={15} className="text-[var(--accent)] shrink-0" />
                 <span>{isSessionToday ? 'Sesi Hari Ini' : `Sesi Berikutnya • ${todaySession.dateLabel}`}</span>
               </span>
-              <h2 className="text-[18px] font-bold text-white leading-6">
+              <h2 className="text-[18px] font-semibold text-[var(--text-primary)] leading-6">
                 {todaySession.title}
               </h2>
             </div>
 
             {todaySession.status === 'menunggu_konfirmasi' && (
-              <span className="px-2 py-1 rounded-md bg-white/15 text-white text-[11px] font-semibold whitespace-nowrap shrink-0">
+              <span className="text-[11px] font-semibold text-[var(--status-warning)] whitespace-nowrap shrink-0">
                 Menunggu Konfirmasi
               </span>
             )}
           </div>
 
-          <div className="space-y-1.5 text-[13px] text-white/85 leading-5">
-            <p className="flex items-center gap-2 font-medium text-white">
-              <Clock size={15} className="shrink-0 text-white/80" />
-              <span className="whitespace-nowrap">{todaySession.time}</span>
-              <span>•</span>
+          <div className="tactile-well p-3 space-y-1.5 text-[13px] leading-5">
+            <p className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+              <Clock size={15} className="shrink-0 text-[var(--text-secondary)]" />
+              <span className="whitespace-nowrap tabular-nums">{todaySession.time}</span>
+              <span className="text-[var(--text-muted)]">•</span>
               <span className="truncate">{todaySession.teacher}</span>
             </p>
-            <p className="flex items-center gap-2 text-white/75">
-              <MapPin size={15} className="shrink-0 text-white/75" />
+            <p className="flex items-center gap-2 text-[var(--text-secondary)]">
+              <MapPin size={15} className="shrink-0 text-[var(--text-muted)]" />
               <span className="truncate">{todaySession.location}</span>
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-1">
+          <div className="grid grid-cols-2 gap-2 pt-0.5">
             {!isWali ? (
               <button
                 type="button"
                 onClick={() => navigate('/modul')}
-                className="h-10 px-3 rounded-xl bg-white hover:bg-[#EFECE6] active:scale-[0.98] text-[#0F294A] text-[13px] font-bold transition-all duration-150 whitespace-nowrap cursor-pointer"
+                className="tactile-btn-primary h-10 px-3 text-[13px] whitespace-nowrap"
               >
                 Buka Materi
               </button>
@@ -246,7 +248,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setRaportOpen(true)}
-                className="h-10 px-3 rounded-xl bg-white hover:bg-[#EFECE6] active:scale-[0.98] text-[#0F294A] text-[13px] font-bold transition-all duration-150 whitespace-nowrap cursor-pointer"
+                className="tactile-btn-primary h-10 px-3 text-[13px] whitespace-nowrap"
               >
                 Raport Siswa
               </button>
@@ -254,7 +256,7 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setRescheduleOpen(true)}
-              className="h-10 px-3 rounded-xl bg-white/15 hover:bg-white/25 active:scale-[0.98] text-white text-[13px] font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer"
+              className="tactile-btn-secondary h-10 px-3 text-[13px] whitespace-nowrap"
             >
               Ajukan Reschedule
             </button>
@@ -268,27 +270,27 @@ export default function Dashboard() {
         role="button"
         tabIndex={0}
         onKeyDown={(e) => e.key === 'Enter' && navigate('/jadwal')}
-        className="rounded-2xl bg-white border border-[#E5E1D8] p-4 space-y-3 cursor-pointer hover:bg-[#FCFBF8] transition-colors"
+        className="tactile-card hover:bg-[var(--bg-surface-elevated)] p-4 space-y-3 cursor-pointer transition-colors"
       >
         <div className="flex items-baseline justify-between gap-2">
           <div>
-            <h3 className="text-[14px] font-bold text-[#111827]">Progres Bimbingan</h3>
-            <p className="text-[12px] text-[#4B5563] mt-0.5 tabular-nums">
+            <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">Progres Bimbingan</h3>
+            <p className="text-[12px] text-[var(--text-secondary)] mt-0.5 tabular-nums">
               {completedSessions} dari {totalSessions} sesi selesai
             </p>
           </div>
-          <span className="text-[20px] font-bold text-[#0F294A] tabular-nums whitespace-nowrap">
+          <span className="text-[20px] font-semibold font-mono text-[var(--accent)] tabular-nums whitespace-nowrap">
             {guidanceProgressPct}%
           </span>
         </div>
 
-        <ProgressBar value={guidanceProgressPct} barClassName="bg-[#0F766E]" />
+        <ProgressBar value={guidanceProgressPct} />
       </section>
 
       {/* Menu Fitur Cepat (Siswa) */}
       {!isWali && (
         <section className="space-y-2">
-          <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#4B5563] px-1">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] px-1">
             Akses Cepat
           </h3>
           <div className="grid grid-cols-3 gap-2">
@@ -305,10 +307,10 @@ export default function Dashboard() {
                       navigate(item.to);
                     }
                   }}
-                  className="bg-white border border-[#E5E1D8] hover:bg-[#EFECE6] active:scale-[0.98] rounded-xl p-3 flex flex-col items-start justify-between gap-3 text-left transition-all duration-150 cursor-pointer"
+                  className="tactile-card hover:bg-[var(--bg-surface-elevated)] active:translate-y-[0.5px] p-3 flex flex-col items-start justify-between gap-3 text-left transition-all duration-150 cursor-pointer"
                 >
-                  <Icon size={20} className="text-[#0F294A]" />
-                  <span className="text-[12px] font-semibold text-[#111827] leading-4">
+                  <Icon size={20} className="text-[var(--accent)]" />
+                  <span className="text-[12px] font-medium text-[var(--text-primary)] leading-4">
                     {item.label}
                   </span>
                 </button>
@@ -319,37 +321,37 @@ export default function Dashboard() {
       )}
 
       {/* Kartu Iklan / Promosi & Voucher */}
-      <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] border-l-4 border-l-[#0F766E] p-4 space-y-3">
+      <section className="tactile-card border-l-[3px] !border-l-[var(--accent)] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
             <Ticket size={15} strokeWidth={1.6} className="shrink-0" />
             <span>{activePromo.eyebrow}</span>
           </span>
           {activePromo.code && (
-            <span className="font-mono text-[11px] font-semibold text-[#4B5563] whitespace-nowrap">
+            <span className="font-mono text-[11px] font-medium text-[var(--text-secondary)] whitespace-nowrap">
               {activePromo.code}
             </span>
           )}
         </div>
 
         <div className="space-y-0.5">
-          <h3 className="text-[15px] font-bold text-[#111827] leading-5">
+          <h3 className="text-[15px] font-semibold text-[var(--text-primary)] leading-5">
             {activePromo.title}
           </h3>
-          <p className="text-[13px] text-[#4B5563] leading-5">
+          <p className="text-[13px] text-[var(--text-secondary)] leading-5">
             {activePromo.description}
           </p>
         </div>
 
-        <div className="pt-2.5 border-t border-dashed border-[#E5E1D8] flex items-center justify-between gap-3">
-          <span className="text-[11px] font-medium text-[#6B7280] leading-4">
+        <div className="pt-2.5 border-t border-dashed border-[var(--border-hairline)] flex items-center justify-between gap-3">
+          <span className="text-[11px] font-medium text-[var(--text-muted)] leading-4">
             {activePromo.note}
           </span>
           <a
             href={claimPromoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0F294A] hover:underline whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent)] hover:underline whitespace-nowrap shrink-0"
           >
             <span>Klaim Promo</span>
             <ArrowUpRight size={14} strokeWidth={1.7} />
@@ -358,18 +360,18 @@ export default function Dashboard() {
       </section>
 
       {/* Paket Belajar Aktif (Terkunci / Dalam Perbaikan — plain dim + bare lock glyph) */}
-      <section className="relative rounded-2xl bg-white border border-[#E5E1D8] p-4 overflow-hidden">
+      <section className="relative tactile-card p-4 overflow-hidden">
         <div className="space-y-3 pointer-events-none select-none" aria-hidden="true">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4B5563]">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Paket Belajar Aktif
               </p>
-              <h3 className="text-[15px] font-bold text-[#111827] truncate mt-0.5">
+              <h3 className="text-[15px] font-semibold text-[var(--text-primary)] truncate mt-0.5">
                 Paket {activeTier.name} • {activeDuration.shortName}
               </h3>
             </div>
-            <span className="text-[11px] font-bold text-[#0F766E] whitespace-nowrap">
+            <span className="text-[11px] font-semibold text-[var(--status-success)] whitespace-nowrap">
               {activePkg.billingStatus === 'lunas'
                 ? 'Lunas'
                 : activePkg.billingStatus === 'dp_terbayar'
@@ -378,16 +380,16 @@ export default function Dashboard() {
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-[12px] text-[#4B5563] bg-[#EFECE6] rounded-xl px-3 py-2">
+          <div className="tactile-well flex items-center justify-between text-[12px] text-[var(--text-secondary)] px-3 py-2">
             <span className="truncate">
               {activePkg.sessionsPerMonth} Sesi/Bln ({activePkg.minutesPerSession} mnt) • {activePkg.startDate} – {activePkg.endDate}
             </span>
-            <span className="font-bold text-[#111827] whitespace-nowrap ml-2 tabular-nums">
+            <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap ml-2 tabular-nums">
               {formatIDR(activePkg.pricePerMonth)}/bln
             </span>
           </div>
 
-          <div className="w-full h-10 rounded-xl bg-[#EFECE6] text-[#111827] text-[12.5px] font-bold flex items-center justify-center whitespace-nowrap">
+          <div className="tactile-btn-secondary w-full h-10 text-[12.5px] whitespace-nowrap">
             {isWali ? 'Kelola Paket & Pembayaran' : 'Lihat Detail Paket & Riwayat Pembayaran'}
           </div>
         </div>
@@ -396,35 +398,35 @@ export default function Dashboard() {
           type="button"
           onClick={() => setMaintenanceDialogOpen(true)}
           aria-label="Fitur sedang dalam perbaikan"
-          className="absolute inset-0 z-10 bg-black/50 flex items-center justify-center cursor-pointer transition-colors hover:bg-black/55"
+          className="absolute inset-0 z-10 bg-black/55 hover:bg-black/60 flex items-center justify-center cursor-pointer transition-colors"
         >
           <LockIcon size={28} className="text-white" />
         </button>
       </section>
 
       {/* Ringkasan Pantauan Wali Murid */}
-      <section className="rounded-2xl bg-white border border-[#E5E1D8] p-4 space-y-3">
+      <section className="tactile-card p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-[14px] font-bold text-[#111827]">Pantauan Wali Murid</h3>
+          <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">Pantauan Wali Murid</h3>
           <button
             type="button"
             onClick={() => setRaportOpen(true)}
-            className="text-[12px] font-semibold text-[#1D4ED8] hover:underline whitespace-nowrap cursor-pointer"
+            className="text-[12px] font-medium text-[var(--accent)] hover:underline whitespace-nowrap cursor-pointer"
           >
             Lihat Detail
           </button>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <div className="p-3 rounded-xl bg-[#EFECE6]">
-            <p className="text-[11px] font-medium text-[#4B5563]">Kehadiran</p>
-            <p className="text-[16px] font-bold text-[#0F766E] mt-0.5 tabular-nums">
+          <div className="tactile-well p-3">
+            <p className="text-[11px] font-medium text-[var(--text-secondary)]">Kehadiran</p>
+            <p className="text-[16px] font-semibold font-mono text-[var(--status-success)] mt-0.5 tabular-nums">
               {user.stats.attendance}%
             </p>
           </div>
-          <div className="p-3 rounded-xl bg-[#EFECE6]">
-            <p className="text-[11px] font-medium text-[#4B5563]">Tugas Terkirim</p>
-            <p className="text-[16px] font-bold text-[#111827] mt-0.5 tabular-nums">
+          <div className="tactile-well p-3">
+            <p className="text-[11px] font-medium text-[var(--text-secondary)]">Tugas Terkirim</p>
+            <p className="text-[16px] font-semibold font-mono text-[var(--text-primary)] mt-0.5 tabular-nums">
               {user.stats.tasksCompleted}/{user.stats.tasksTotal}
             </p>
           </div>
@@ -447,7 +449,7 @@ export default function Dashboard() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setMaintenanceDialogOpen(false)}
-                className="absolute inset-0 bg-black/50"
+                className="absolute inset-0 bg-black/55"
               />
               <motion.div
                 role="dialog"
@@ -456,24 +458,24 @@ export default function Dashboard() {
                 initial={{ opacity: 0, scale: 0.96, y: 6 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: 6 }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="relative z-10 w-full max-w-[340px] rounded-2xl bg-white border border-[#E5E1D8] p-6 text-center space-y-4"
+                transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
+                className="tactile-panel relative z-10 w-full max-w-[340px] p-6 text-center space-y-4"
               >
-                <div className="flex justify-center text-[#0F294A]">
+                <div className="flex justify-center text-[var(--accent)]">
                   <LockIcon size={24} />
                 </div>
                 <div className="space-y-1">
-                  <h3 id="maintenance-dialog-title" className="text-[16px] font-bold text-[#111827]">
+                  <h3 id="maintenance-dialog-title" className="text-[16px] font-semibold text-[var(--text-primary)]">
                     Fitur Dalam Perbaikan
                   </h3>
-                  <p className="text-[13px] text-[#4B5563] leading-5">
+                  <p className="text-[13px] text-[var(--text-secondary)] leading-5">
                     Fitur ini sedang dalam perbaikan. Silakan coba lagi nanti.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMaintenanceDialogOpen(false)}
-                  className="w-full h-11 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[13.5px] font-bold transition-colors cursor-pointer"
+                  className="tactile-btn-primary w-full h-10 text-[13.5px]"
                 >
                   Oke
                 </button>

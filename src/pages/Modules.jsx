@@ -69,7 +69,7 @@ export default function Modules() {
             type="button"
             onClick={() => setShowSearch((s) => !s)}
             aria-label="Cari modul"
-            className="w-10 h-10 -mr-2 rounded-xl flex items-center justify-center text-[#111827] hover:bg-[#EFECE6] transition-colors cursor-pointer"
+            className="tactile-btn-ghost w-9 h-9 -mr-1.5 rounded-full text-[var(--text-primary)]"
           >
             {showSearch ? <XIcon size={18} /> : <SearchIcon size={18} />}
           </button>
@@ -81,55 +81,55 @@ export default function Modules() {
           <div className="relative">
             <SearchIcon
               size={16}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari judul modul atau topik..."
-              className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-[#E5E1D8] text-[13.5px] text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-11 pl-10 pr-4 text-[13.5px]"
             />
           </div>
         )}
 
-        {/* Filter Category Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-          {filterCategories.map((cat) => {
-            const active = activeFilter === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveFilter(cat)}
-                className={`h-9 px-3.5 rounded-xl text-[12px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#0F294A] text-white'
-                    : 'bg-[#EFECE6] text-[#4B5563] hover:text-[#111827]'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
+        {/* Segmented Filter Category Tabs */}
+        <div className="overflow-x-auto no-scrollbar py-0.5">
+          <div role="tablist" aria-label="Filter modul" className="segmented-track w-max min-w-full">
+            {filterCategories.map((cat) => {
+              const active = activeFilter === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveFilter(cat)}
+                  className="segmented-item whitespace-nowrap shrink-0"
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Clean Editorial Level Progress Summary */}
-        <section className="rounded-2xl bg-white border border-[#E5E1D8] p-4 space-y-3">
+        {/* Level Progress Summary */}
+        <section className="tactile-card p-4 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
                 Metode Logika Balok
               </p>
-              <h2 className="text-[16px] font-bold text-[#111827] mt-0.5 leading-5">
+              <h2 className="text-[16px] font-semibold text-[var(--text-primary)] mt-0.5 leading-5">
                 {user.level}: {user.levelTitle}
               </h2>
             </div>
-            <span className="text-[18px] font-bold text-[#0F294A] tabular-nums whitespace-nowrap">
+            <span className="text-[18px] font-semibold font-mono text-[var(--accent)] tabular-nums whitespace-nowrap">
               {levelProgress}%
             </span>
           </div>
-          <ProgressBar value={levelProgress} barClassName="bg-[#0F294A]" />
+          <ProgressBar value={levelProgress} />
         </section>
 
         {/* Modules List */}
@@ -143,54 +143,54 @@ export default function Modules() {
                 key={mod.id}
                 type="button"
                 onClick={() => handleCardClick(mod)}
-                className={`w-full text-left rounded-2xl bg-white border border-[#E5E1D8] p-4 flex items-center gap-3 transition-colors ${
+                className={`tactile-card w-full text-left p-4 flex items-center gap-3 transition-colors ${
                   isLocked
-                    ? 'opacity-65 cursor-not-allowed'
-                    : 'hover:bg-[#FCFBF8] active:scale-[0.99] cursor-pointer'
+                    ? 'opacity-60 cursor-not-allowed'
+                    : 'hover:bg-[var(--bg-surface-elevated)] active:translate-y-[0.5px] cursor-pointer'
                 }`}
               >
-                <span className="shrink-0 text-[#0F294A]">
+                <span className="shrink-0">
                   {isLocked ? (
-                    <LockIcon size={20} className="text-[#6B7280]" />
+                    <LockIcon size={20} className="text-[var(--text-muted)]" />
                   ) : (
                     <BookOpenIcon
                       size={20}
                       active={isDone}
-                      className={isDone ? 'text-[#0F766E]' : 'text-[#0F294A]'}
+                      className={isDone ? 'text-[var(--status-success)]' : 'text-[var(--accent)]'}
                     />
                   )}
                 </span>
 
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-[14px] font-bold text-[#111827] leading-5 truncate">
+                  <h3 className="text-[14px] font-semibold text-[var(--text-primary)] leading-5 truncate">
                     {mod.title}
                   </h3>
                   <div className="mt-1 flex items-center gap-2 text-[12px]">
                     <span
-                      className={`font-semibold whitespace-nowrap ${
+                      className={`font-medium whitespace-nowrap ${
                         isDone
-                          ? 'text-[#0F766E]'
+                          ? 'text-[var(--status-success)]'
                           : mod.status === 'berlangsung'
-                          ? 'text-[#1D4ED8]'
-                          : 'text-[#6B7280]'
+                          ? 'text-[var(--accent)]'
+                          : 'text-[var(--text-muted)]'
                       }`}
                     >
                       {isDone ? 'Selesai' : mod.status === 'berlangsung' ? 'Berlangsung' : 'Terkunci'}
                     </span>
-                    <span className="text-[#9CA3AF]">•</span>
-                    <span className="text-[#4B5563] truncate">{mod.formats.join(' • ')}</span>
+                    <span className="text-[var(--text-muted)]">•</span>
+                    <span className="text-[var(--text-secondary)] truncate">{mod.formats.join(' • ')}</span>
                   </div>
                 </div>
 
                 {!isLocked && (
-                  <ChevronRightIcon size={16} className="text-[#6B7280] shrink-0" />
+                  <ChevronRightIcon size={16} className="text-[var(--text-muted)] shrink-0" />
                 )}
               </button>
             );
           })}
 
           {filteredModules.length === 0 && (
-            <div className="rounded-2xl bg-white border border-[#E5E1D8] text-center py-10 px-4 text-[13px] text-[#4B5563]">
+            <div className="tactile-card text-center py-10 px-4 text-[13px] text-[var(--text-secondary)]">
               Tidak ada modul yang sesuai dengan pencarian Anda.
             </div>
           )}

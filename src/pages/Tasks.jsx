@@ -36,19 +36,17 @@ export default function Tasks() {
 
       <div className="px-4 pt-4 pb-6 space-y-4">
         {/* Segmented Filter */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+        <div role="tablist" aria-label="Filter tugas" className="segmented-track w-full grid grid-cols-3">
           {filterOptions.map((opt) => {
             const active = activeFilter === opt.id;
             return (
               <button
                 key={opt.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveFilter(opt.id)}
-                className={`h-9 px-3.5 rounded-xl text-[12px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#0F294A] text-white'
-                    : 'bg-[#EFECE6] text-[#4B5563] hover:text-[#111827]'
-                }`}
+                className="segmented-item whitespace-nowrap"
               >
                 {opt.label}
               </button>
@@ -56,23 +54,23 @@ export default function Tasks() {
           })}
         </div>
 
-        {/* Clean Editorial Task Summary */}
-        <section className="rounded-2xl bg-white border border-[#E5E1D8] p-4 space-y-3">
+        {/* Task Summary */}
+        <section className="tactile-card p-4 space-y-3">
           <div className="flex items-baseline justify-between gap-2">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Ringkasan Tugas • {user.level}
               </p>
-              <p className="text-[16px] font-bold text-[#111827] mt-0.5 tabular-nums">
+              <p className="text-[16px] font-semibold text-[var(--text-primary)] mt-0.5 tabular-nums">
                 {user.stats.tasksCompleted} dari {user.stats.tasksTotal} Tugas Selesai
               </p>
             </div>
-            <span className="text-[14px] font-bold text-[#0F294A] tabular-nums whitespace-nowrap">
+            <span className="text-[13.5px] font-semibold font-mono text-[var(--accent)] tabular-nums whitespace-nowrap">
               Rata-rata: {user.stats.averageScore > 0 ? user.stats.averageScore : '-'}
             </span>
           </div>
 
-          <ProgressBar value={completionPct} barClassName="bg-[#0F766E]" />
+          <ProgressBar value={completionPct} />
         </section>
 
         {/* Tasks List */}
@@ -88,26 +86,28 @@ export default function Tasks() {
                 onClick={() => {
                   if (isGraded || isSubmitted) setDetailTarget(task);
                 }}
-                className={`rounded-2xl bg-white border border-[#E5E1D8] p-4 space-y-3 ${
-                  isGraded || isSubmitted ? 'cursor-pointer hover:bg-[#FCFBF8] transition-colors' : ''
+                className={`tactile-card p-4 space-y-3 ${
+                  isGraded || isSubmitted
+                    ? 'cursor-pointer hover:bg-[var(--bg-surface-elevated)] transition-colors'
+                    : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold text-[#4B5563]">{task.module}</p>
-                    <h3 className="text-[14px] font-bold text-[#111827] mt-0.5 leading-5">
+                    <p className="text-[11px] font-medium text-[var(--text-secondary)]">{task.module}</p>
+                    <h3 className="text-[14px] font-semibold text-[var(--text-primary)] mt-0.5 leading-5">
                       {task.title}
                     </h3>
-                    <p className="text-[12px] text-[#4B5563] mt-1">{task.due}</p>
+                    <p className="text-[12px] text-[var(--text-secondary)] mt-1">{task.due}</p>
                   </div>
 
                   <span
-                    className={`text-[11px] font-bold whitespace-nowrap shrink-0 ${
+                    className={`text-[11.5px] font-semibold whitespace-nowrap shrink-0 font-mono ${
                       isGraded
-                        ? 'text-[#0F766E]'
+                        ? 'text-[var(--status-success)]'
                         : isSubmitted
-                        ? 'text-[#1D4ED8]'
-                        : 'text-[#B45309]'
+                        ? 'text-[var(--accent)]'
+                        : 'text-[var(--status-warning)]'
                     }`}
                   >
                     {isGraded ? `Nilai ${task.score}/100` : isSubmitted ? 'Dikirim' : 'Belum Dikirim'}
@@ -121,7 +121,7 @@ export default function Tasks() {
                       e.stopPropagation();
                       setSubmitTarget(task);
                     }}
-                    className="w-full h-10 px-4 rounded-xl bg-[#0F294A] hover:bg-[#111827] active:scale-[0.98] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-all duration-150 whitespace-nowrap cursor-pointer"
+                    className="tactile-btn-primary w-full h-10 px-4 text-[13px] whitespace-nowrap"
                   >
                     <Send size={14} />
                     <span>Kirim Tugas</span>
@@ -132,9 +132,9 @@ export default function Tasks() {
           })}
 
           {filteredTasks.length === 0 && (
-            <div className="rounded-2xl bg-white border border-[#E5E1D8] text-center py-10 px-4 space-y-1">
-              <p className="text-[14px] font-bold text-[#111827]">Belum ada tugas saat ini</p>
-              <p className="text-[12.5px] text-[#4B5563]">
+            <div className="tactile-card text-center py-10 px-4 space-y-1">
+              <p className="text-[14px] font-semibold text-[var(--text-primary)]">Belum ada tugas saat ini</p>
+              <p className="text-[12.5px] text-[var(--text-secondary)]">
                 Tugas baru akan muncul setelah diberikan oleh pengajar.
               </p>
             </div>
@@ -157,33 +157,34 @@ export default function Tasks() {
         {detailTarget && (
           <div className="space-y-4">
             {detailTarget.status === 'dinilai' && (
-              <div className="p-4 rounded-xl bg-[#EFECE6] flex items-center justify-between">
+              <div className="tactile-well p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-[12px] font-medium text-[#4B5563]">Nilai Akhir</p>
-                  <p className="text-[24px] font-bold text-[#111827] tabular-nums">
-                    {detailTarget.score} <span className="text-[14px] font-semibold text-[#4B5563]">/ 100</span>
+                  <p className="text-[12px] font-medium text-[var(--text-secondary)]">Nilai Akhir</p>
+                  <p className="text-[24px] font-semibold font-mono text-[var(--text-primary)] tabular-nums">
+                    {detailTarget.score}{' '}
+                    <span className="text-[14px] font-medium text-[var(--text-secondary)]">/ 100</span>
                   </p>
                 </div>
-                <span className="text-[12px] font-bold text-[#0F766E] whitespace-nowrap">
+                <span className="text-[12px] font-semibold text-[var(--status-success)] whitespace-nowrap">
                   Sudah Dinilai
                 </span>
               </div>
             )}
 
             {detailTarget.submittedAnswer && (
-              <div className="p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] space-y-1">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+              <div className="tactile-well p-4 space-y-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   Jawaban Terkirim
                 </p>
-                <p className="text-[13px] text-[#111827] leading-5">
+                <p className="text-[13px] text-[var(--text-primary)] leading-5">
                   {detailTarget.submittedAnswer}
                 </p>
               </div>
             )}
 
             {detailTarget.attachmentData && (
-              <div className="p-3 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+              <div className="tactile-well p-3 space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   Lampiran Media
                 </p>
                 {isImageAttachment(detailTarget) ? (
@@ -191,13 +192,13 @@ export default function Tasks() {
                     src={detailTarget.attachmentData}
                     alt={detailTarget.fileName || 'Lampiran jawaban'}
                     onClick={() => openAttachmentInNewTab(detailTarget.attachmentData)}
-                    className="w-full max-h-64 object-contain rounded-lg bg-white cursor-pointer"
+                    className="w-full max-h-64 object-contain rounded-lg bg-[var(--bg-surface)] cursor-pointer"
                   />
                 ) : (
                   <button
                     type="button"
                     onClick={() => openAttachmentInNewTab(detailTarget.attachmentData)}
-                    className="px-3.5 py-2 rounded-xl bg-white border border-[#E5E1D8] text-[12.5px] font-bold text-[#1D4ED8] cursor-pointer"
+                    className="tactile-btn-secondary px-3.5 py-2 text-[12.5px] text-[var(--accent)]"
                   >
                     Buka Dokumen ({detailTarget.fileName || 'Lampiran PDF'})
                   </button>
@@ -206,12 +207,12 @@ export default function Tasks() {
             )}
 
             {detailTarget.feedback && (
-              <div className="p-4 rounded-xl bg-[#EFECE6] space-y-1">
-                <p className="text-[12px] font-bold text-[#0F294A] flex items-center gap-1.5">
+              <div className="tactile-well p-4 space-y-1">
+                <p className="text-[12px] font-semibold text-[var(--accent)] flex items-center gap-1.5">
                   <MessageSquareQuote size={14} />
                   <span>Feedback {user.teacherName}</span>
                 </p>
-                <p className="text-[13px] text-[#111827] leading-5">
+                <p className="text-[13px] text-[var(--text-primary)] leading-5">
                   {detailTarget.feedback}
                 </p>
               </div>

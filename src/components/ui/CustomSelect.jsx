@@ -40,14 +40,14 @@ export default function CustomSelect({
         aria-label={ariaLabel}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`w-full rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] font-semibold flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap ${
-          compact ? 'h-9 px-3 text-[12px]' : 'h-10 px-3.5 text-[13px]'
+        className={`picker-pill w-full ${
+          compact ? '!h-9 !px-3 text-[12px]' : '!h-10 !px-3.5 text-[13px]'
         }`}
       >
-        <span className="truncate">{selected ? selected.label : placeholder}</span>
+        <span className="truncate font-medium">{selected ? selected.label : placeholder}</span>
         <ChevronDownIcon
           size={16}
-          className={`text-[#4B5563] shrink-0 transition-transform duration-150 ${
+          className={`text-[var(--text-secondary)] shrink-0 transition-transform duration-150 ${
             open ? 'rotate-180' : ''
           }`}
         />
@@ -56,7 +56,7 @@ export default function CustomSelect({
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 mt-1 z-40 min-w-[180px] rounded-xl bg-white border border-[#E5E1D8] py-1 shadow-lg max-h-60 overflow-y-auto"
+          className="tactile-panel absolute left-0 right-0 mt-1.5 z-40 min-w-[180px] py-1.5 max-h-60 overflow-y-auto no-scrollbar"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
@@ -72,12 +72,12 @@ export default function CustomSelect({
                 }}
                 className={`w-full px-3 py-2 text-left text-[13px] flex items-center justify-between gap-2 transition-colors duration-100 cursor-pointer whitespace-nowrap ${
                   isSelected
-                    ? 'bg-[#EFECE6] font-bold text-[#0F294A]'
-                    : 'text-[#111827] hover:bg-[#F7F6F2] font-medium'
+                    ? 'bg-[var(--bg-thumb)] font-medium text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--ghost-hover)] hover:text-[var(--text-primary)] font-normal'
                 }`}
               >
                 <span className="truncate">{opt.label}</span>
-                {isSelected && <CheckIcon size={16} className="text-[#0F294A] shrink-0" />}
+                {isSelected && <CheckIcon size={16} className="text-[var(--accent)] shrink-0" />}
               </button>
             );
           })}

@@ -35,9 +35,9 @@ export default function BottomSheet({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 bg-black/55"
           />
 
           <motion.div
@@ -46,16 +46,16 @@ export default function BottomSheet({
             initial={{ y: '100%', opacity: 0.9 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0.9 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-h-[85dvh] md:max-h-[620px] md:w-[440px] bg-white rounded-t-2xl md:rounded-2xl border-t md:border border-[#E5E1D8] flex flex-col overflow-hidden z-10"
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+            className="tactile-panel relative w-full max-h-[85dvh] md:max-h-[620px] md:w-[440px] !rounded-t-2xl !rounded-b-none md:!rounded-2xl flex flex-col overflow-hidden z-10"
           >
-            <div className="px-6 py-4 border-b border-[#E5E1D8] flex items-center justify-between gap-3 shrink-0">
+            <div className="px-6 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
-                <h2 className="text-[16px] font-bold text-[#111827] leading-6 truncate">
+                <h2 className="text-[16px] font-semibold text-[var(--text-primary)] leading-6 truncate">
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="text-[12px] text-[#4B5563] leading-4 mt-0.5 truncate">
+                  <p className="text-[12px] text-[var(--text-secondary)] leading-4 mt-0.5 truncate">
                     {subtitle}
                   </p>
                 )}
@@ -64,7 +64,7 @@ export default function BottomSheet({
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup"
-                className="w-10 h-10 -mr-2 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] flex items-center justify-center text-[#111827] shrink-0 transition-colors duration-150 cursor-pointer"
+                className="tactile-btn-secondary w-9 h-9 -mr-1.5 shrink-0"
               >
                 <XIcon size={16} />
               </button>
@@ -73,7 +73,7 @@ export default function BottomSheet({
             <div className="p-6 overflow-y-auto no-scrollbar flex-1">{children}</div>
 
             {footer && (
-              <div className="sticky bottom-0 inset-x-0 z-10 bg-white border-t border-[#E5E1D8] p-4 shrink-0">
+              <div className="sticky bottom-0 inset-x-0 z-10 bg-[var(--bg-surface-elevated)] border-t border-[var(--border-hairline)] p-4 shrink-0">
                 {footer}
               </div>
             )}

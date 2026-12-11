@@ -35,24 +35,24 @@ function DesktopModalShell({ isOpen, onClose, title, subtitle, footer, children 
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/50"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/55"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:w-[560px] max-h-[90dvh] sm:max-h-[85vh] bg-[#F7F6F2] border-t sm:border border-[#E5E1D8] rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col"
+        className="tactile-panel w-full sm:w-[560px] max-h-[90dvh] sm:max-h-[85vh] !rounded-t-2xl !rounded-b-none sm:!rounded-2xl overflow-hidden flex flex-col"
       >
-        <div className="px-5 sm:px-6 py-4 bg-[#FFFFFF] border-b border-[#E5E1D8] flex items-center justify-between gap-4 shrink-0">
+        <div className="px-5 sm:px-6 py-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-4 shrink-0">
           <div className="min-w-0">
-            <h3 className="text-[16px] font-semibold text-[#111827] truncate">{title}</h3>
+            <h3 className="text-[16px] font-semibold text-[var(--text-primary)] truncate">{title}</h3>
             {subtitle && (
-              <p className="text-[12px] text-[#6B7280] mt-0.5 truncate">{subtitle}</p>
+              <p className="text-[12px] text-[var(--text-secondary)] mt-0.5 truncate">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="w-9 h-9 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] flex items-center justify-center text-[#4B5563] transition cursor-pointer shrink-0"
+            className="tactile-btn-secondary w-9 h-9 shrink-0"
           >
             <XIcon size={16} />
           </button>
@@ -61,7 +61,7 @@ function DesktopModalShell({ isOpen, onClose, title, subtitle, footer, children 
         <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">{children}</div>
 
         {footer && (
-          <div className="px-5 sm:px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 bg-[#FFFFFF] border-t border-[#E5E1D8] flex justify-end gap-2.5 shrink-0">
+          <div className="px-5 sm:px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] flex justify-end gap-2.5 shrink-0">
             {footer}
           </div>
         )}
@@ -178,7 +178,7 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[13px] font-semibold text-[#4B5563] transition cursor-pointer whitespace-nowrap"
+            className="tactile-btn-secondary h-10 px-4 text-[13px] whitespace-nowrap"
           >
             Batal
           </button>
@@ -186,7 +186,7 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
             type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="h-10 px-5 rounded-xl bg-[#0F294A] hover:bg-[#111827] disabled:opacity-50 text-white text-[13px] font-semibold flex items-center gap-2 transition cursor-pointer whitespace-nowrap"
+            className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
           >
             <CreditCardIcon size={15} />
             <span>{saving ? 'Menyimpan...' : 'Simpan & Perbarui Paket'}</span>
@@ -197,7 +197,7 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
       <form id="manual-payment-form" onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Jenis Aksi
             </label>
             <CustomSelect
@@ -212,7 +212,7 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">Metode</label>
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">Metode</label>
             <CustomSelect
               value={method}
               onChange={setMethod}
@@ -225,7 +225,7 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
         {actionType !== 'pelunasan' && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+              <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
                 Tier Paket
               </label>
               <CustomSelect
@@ -239,7 +239,7 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
               />
             </div>
             <div>
-              <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+              <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
                 Durasi
               </label>
               <CustomSelect
@@ -253,7 +253,7 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
               />
             </div>
             <div>
-              <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+              <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
                 Skema
               </label>
               <CustomSelect
@@ -270,7 +270,7 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
         )}
 
         <div>
-          <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+          <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
             Nominal Diterima (Rp)
           </label>
           <input
@@ -279,12 +279,12 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
             required
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="w-full h-10 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[14px] font-semibold text-[#0F294A] tabular-nums focus:outline-none focus:border-[#0F294A]"
+            className="tactile-input h-10 px-3.5 text-[14px] font-mono font-semibold text-[var(--accent)] tabular-nums"
           />
         </div>
 
         <div>
-          <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+          <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
             Catatan Admin
           </label>
           <input
@@ -292,7 +292,7 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Contoh: Pembayaran termin ke-2 via BCA"
-            className="w-full h-10 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A]"
+            className="tactile-input h-10 px-3.5 text-[13px]"
           />
         </div>
       </form>
@@ -353,7 +353,7 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[13px] font-semibold text-[#4B5563] cursor-pointer whitespace-nowrap"
+            className="tactile-btn-secondary h-10 px-4 text-[13px] whitespace-nowrap"
           >
             Batal
           </button>
@@ -361,7 +361,7 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
             type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="h-10 px-5 rounded-xl bg-[#0F294A] hover:bg-[#111827] disabled:opacity-50 text-white text-[13px] font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
           >
             <CheckIcon size={15} />
             <span>{saving ? 'Menyimpan...' : 'Simpan Transaksi'}</span>
@@ -372,7 +372,7 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Status Pembayaran
             </label>
             <CustomSelect
@@ -390,7 +390,7 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">Metode</label>
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">Metode</label>
             <CustomSelect
               value={method}
               onChange={setMethod}
@@ -399,7 +399,7 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Nominal Dibayar (Rp)
             </label>
             <input
@@ -407,11 +407,11 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
               min="0"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] font-semibold tabular-nums focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3.5 text-[13px] font-mono font-semibold tabular-nums"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Sisa Tagihan (Rp)
             </label>
             <input
@@ -420,17 +420,17 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
               disabled={status === 'lunas'}
               value={remainingBalance}
               onChange={(e) => setRemainingBalance(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] font-semibold tabular-nums disabled:opacity-50 focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3.5 text-[13px] font-mono font-semibold tabular-nums disabled:opacity-50"
             />
           </div>
         </div>
         <div>
-          <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">Catatan</label>
+          <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">Catatan</label>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            className="w-full h-10 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+            className="tactile-input h-10 px-3.5 text-[13px]"
           />
         </div>
       </form>
@@ -520,7 +520,7 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[13px] font-semibold text-[#4B5563] cursor-pointer whitespace-nowrap"
+            className="tactile-btn-secondary h-10 px-4 text-[13px] whitespace-nowrap"
           >
             Batal
           </button>
@@ -528,7 +528,7 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
             type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="h-10 px-5 rounded-xl bg-[#0F294A] hover:bg-[#111827] disabled:opacity-50 text-white text-[13px] font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
           >
             <CheckIcon size={15} />
             <span>{saving ? 'Menyimpan...' : 'Simpan Perubahan Paket'}</span>
@@ -537,8 +537,8 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] space-y-2">
-          <p className="text-[11.5px] font-semibold text-[#4B5563]">
+        <div className="tactile-card p-3.5 space-y-2">
+          <p className="text-[11.5px] font-semibold text-[var(--text-secondary)]">
             Perpanjangan Cepat (Tambah Durasi &amp; Kuota Sesi)
           </p>
           <div className="grid grid-cols-3 gap-2">
@@ -547,7 +547,7 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
                 key={m}
                 type="button"
                 onClick={() => applyQuickExtend(m)}
-                className="h-9 rounded-lg bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A] text-[12px] font-semibold cursor-pointer tabular-nums whitespace-nowrap"
+                className="tactile-btn-secondary h-9 !rounded-lg text-[12px] tabular-nums whitespace-nowrap"
               >
                 + {m} Bulan
               </button>
@@ -557,7 +557,7 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Status Paket
             </label>
             <CustomSelect
@@ -574,7 +574,7 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Status Tagihan
             </label>
             <CustomSelect
@@ -591,7 +591,7 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Tier Paket
             </label>
             <CustomSelect
@@ -615,7 +615,7 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Kategori Durasi
             </label>
             <CustomSelect
@@ -639,7 +639,7 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Durasi (Bulan)
             </label>
             <input
@@ -648,12 +648,12 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
               max="24"
               value={form.durationMonths}
               onChange={(e) => handleField('durationMonths', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] font-semibold tabular-nums focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px] font-mono font-semibold tabular-nums"
             />
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Total Kuota Sesi
             </label>
             <input
@@ -662,12 +662,12 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
               max="500"
               value={form.totalSessions}
               onChange={(e) => handleField('totalSessions', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] font-semibold tabular-nums focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px] font-mono font-semibold tabular-nums"
             />
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Tanggal Mulai
             </label>
             <input
@@ -675,12 +675,12 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
               value={form.startDate}
               onChange={(e) => handleField('startDate', e.target.value)}
               placeholder="14 Nov 2026"
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Tanggal Berakhir
             </label>
             <input
@@ -688,7 +688,7 @@ export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToas
               value={form.endDate}
               onChange={(e) => handleField('endDate', e.target.value)}
               placeholder="14 Des 2026"
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
         </div>
@@ -760,7 +760,7 @@ export function EditStudentModal({ isOpen, student, onClose, onSaved, showToast 
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[13px] font-semibold text-[#4B5563] cursor-pointer whitespace-nowrap"
+            className="tactile-btn-secondary h-10 px-4 text-[13px] whitespace-nowrap"
           >
             Batal
           </button>
@@ -768,7 +768,7 @@ export function EditStudentModal({ isOpen, student, onClose, onSaved, showToast 
             type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="h-10 px-5 rounded-xl bg-[#0F294A] hover:bg-[#111827] disabled:opacity-50 text-white text-[13px] font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
           >
             <CheckIcon size={15} />
             <span>{saving ? 'Menyimpan...' : 'Simpan Perubahan Akun'}</span>
@@ -779,7 +779,7 @@ export function EditStudentModal({ isOpen, student, onClose, onSaved, showToast 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Nama Siswa
             </label>
             <input
@@ -787,82 +787,82 @@ export function EditStudentModal({ isOpen, student, onClose, onSaved, showToast 
               required
               value={form.name}
               onChange={(e) => handleChange('name', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               No. HP Siswa
             </label>
             <input
               type="tel"
               value={form.phone}
               onChange={(e) => handleChange('phone', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Nama Wali Murid
             </label>
             <input
               type="text"
               value={form.guardianName}
               onChange={(e) => handleChange('guardianName', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               No. HP Wali Murid
             </label>
             <input
               type="tel"
               value={form.guardianPhone}
               onChange={(e) => handleChange('guardianPhone', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">Level</label>
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">Level</label>
             <input
               type="text"
               value={form.level}
               onChange={(e) => handleChange('level', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Keterangan Program
             </label>
             <input
               type="text"
               value={form.levelTitle}
               onChange={(e) => handleChange('levelTitle', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Nama Mentor
             </label>
             <input
               type="text"
               value={form.teacherName}
               onChange={(e) => handleChange('teacherName', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Lokasi Belajar
             </label>
             <input
               type="text"
               value={form.location}
               onChange={(e) => handleChange('location', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
         </div>
@@ -975,7 +975,7 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
         <button
           type="button"
           onClick={onClose}
-          className="h-10 px-4 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[13px] font-semibold cursor-pointer whitespace-nowrap"
+          className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
         >
           Selesai
         </button>
@@ -983,13 +983,10 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
     >
       <div className="space-y-4">
         {/* Form Tambah / Edit Voucher */}
-        <form
-          onSubmit={handleSaveForm}
-          className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] space-y-3"
-        >
+        <form onSubmit={handleSaveForm} className="tactile-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#111827]">
-              <Ticket size={15} strokeWidth={1.6} className="text-[#0F766E]" />
+            <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--text-primary)]">
+              <Ticket size={15} strokeWidth={1.6} className="text-[var(--accent)]" />
               <span>{editingId ? 'Edit Voucher Terpilih' : 'Tambah Promo / Voucher Baru'}</span>
             </span>
             {editingId && (
@@ -1005,7 +1002,7 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
                     note: '',
                   });
                 }}
-                className="text-[11.5px] font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+                className="text-[11.5px] font-semibold text-[var(--accent)] hover:underline cursor-pointer"
               >
                 Batal Edit
               </button>
@@ -1014,7 +1011,7 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-[11px] font-semibold text-[#4B5563] mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
                 Kode Voucher
               </label>
               <input
@@ -1023,11 +1020,11 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
                 value={form.code}
                 onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))}
                 placeholder="Contoh: KAVIO-PLUS3"
-                className="w-full h-9 px-3 rounded-lg bg-[#F7F6F2] border border-[#E5E1D8] font-mono text-[12.5px] uppercase focus:outline-none focus:bg-[#FFFFFF] focus:border-[#0F294A]"
+                className="tactile-input h-9 px-3 font-mono text-[12.5px] uppercase"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#4B5563] mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
                 Label Header
               </label>
               <input
@@ -1035,13 +1032,13 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
                 value={form.eyebrow}
                 onChange={(e) => setForm((p) => ({ ...p, eyebrow: e.target.value }))}
                 placeholder="Voucher Dimiliki"
-                className="w-full h-9 px-3 rounded-lg bg-[#F7F6F2] border border-[#E5E1D8] text-[12.5px] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#0F294A]"
+                className="tactile-input h-9 px-3 text-[12.5px]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#4B5563] mb-1">
+            <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
               Judul Promo / Benefit
             </label>
             <input
@@ -1050,12 +1047,12 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
               value={form.title}
               onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
               placeholder="Contoh: Gratis 3 Sesi Tambahan"
-              className="w-full h-9 px-3 rounded-lg bg-[#F7F6F2] border border-[#E5E1D8] text-[12.5px] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#0F294A]"
+              className="tactile-input h-9 px-3 text-[12.5px]"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#4B5563] mb-1">
+            <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
               Syarat / Deskripsi
             </label>
             <input
@@ -1063,12 +1060,12 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
               value={form.description}
               onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
               placeholder="Contoh: Dengan memperpanjang paket +2 bulan"
-              className="w-full h-9 px-3 rounded-lg bg-[#F7F6F2] border border-[#E5E1D8] text-[12.5px] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#0F294A]"
+              className="tactile-input h-9 px-3 text-[12.5px]"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#4B5563] mb-1">
+            <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
               Catatan Masa Berlaku
             </label>
             <input
@@ -1076,14 +1073,14 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
               value={form.note}
               onChange={(e) => setForm((p) => ({ ...p, note: e.target.value }))}
               placeholder="Contoh: Berlaku untuk perpanjangan paket aktif"
-              className="w-full h-9 px-3 rounded-lg bg-[#F7F6F2] border border-[#E5E1D8] text-[12.5px] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#0F294A]"
+              className="tactile-input h-9 px-3 text-[12.5px]"
             />
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="w-full h-9 rounded-lg bg-[#0F766E] hover:bg-[#0D655E] disabled:opacity-50 text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="tactile-btn-primary w-full h-9 text-[12.5px] whitespace-nowrap"
           >
             {editingId ? <CheckIcon size={14} /> : <Plus size={14} strokeWidth={1.8} />}
             <span>
@@ -1094,12 +1091,12 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
 
         {/* Daftar Voucher Aktif Akun */}
         <div className="space-y-2">
-          <p className="text-[12px] font-semibold text-[#4B5563]">
+          <p className="text-[12px] font-semibold text-[var(--text-secondary)]">
             Voucher Aktif ({vouchers.length})
           </p>
 
           {vouchers.length === 0 ? (
-            <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-center text-[12.5px] text-[#6B7280]">
+            <div className="tactile-card p-4 text-center text-[12.5px] text-[var(--text-muted)]">
               Akun ini belum memiliki voucher aktif.
             </div>
           ) : (
@@ -1107,17 +1104,17 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
               {vouchers.map((v) => (
                 <div
                   key={v.id}
-                  className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] border-l-4 border-l-[#0F766E] flex items-start justify-between gap-3"
+                  className="tactile-card border-l-[3px] !border-l-[var(--accent)] p-3.5 flex items-start justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="text-[10.5px] font-mono font-semibold text-[#0F766E]">
+                    <p className="text-[10.5px] font-mono font-semibold text-[var(--accent)]">
                       {v.code} • {v.eyebrow}
                     </p>
-                    <p className="text-[13.5px] font-semibold text-[#111827]">{v.title}</p>
+                    <p className="text-[13.5px] font-semibold text-[var(--text-primary)]">{v.title}</p>
                     {v.description && (
-                      <p className="text-[12px] text-[#4B5563]">{v.description}</p>
+                      <p className="text-[12px] text-[var(--text-secondary)]">{v.description}</p>
                     )}
-                    {v.note && <p className="text-[11px] text-[#6B7280]">{v.note}</p>}
+                    {v.note && <p className="text-[11px] text-[var(--text-muted)]">{v.note}</p>}
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -1125,7 +1122,7 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
                       type="button"
                       onClick={() => handleEditPick(v)}
                       aria-label={`Edit voucher ${v.code}`}
-                      className="w-8 h-8 rounded-lg bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A] flex items-center justify-center cursor-pointer"
+                      className="tactile-btn-secondary w-8 h-8 !rounded-lg"
                     >
                       <Pencil size={14} strokeWidth={1.6} />
                     </button>
@@ -1134,7 +1131,7 @@ export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToa
                       disabled={saving}
                       onClick={() => handleDeleteVoucher(v)}
                       aria-label={`Hapus voucher ${v.code}`}
-                      className="w-8 h-8 rounded-lg bg-[#EFECE6] hover:bg-[#FEE2E2] text-[#B91C1C] flex items-center justify-center cursor-pointer"
+                      className="tactile-btn-danger w-8 h-8 !rounded-lg"
                     >
                       <Trash2 size={14} strokeWidth={1.6} />
                     </button>
@@ -1169,7 +1166,7 @@ export function DeleteConfirmModal({
             type="button"
             disabled={loading}
             onClick={onClose}
-            className="h-10 px-4 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[13px] font-semibold text-[#4B5563] cursor-pointer whitespace-nowrap"
+            className="tactile-btn-secondary h-10 px-4 text-[13px] whitespace-nowrap"
           >
             Batal
           </button>
@@ -1177,7 +1174,7 @@ export function DeleteConfirmModal({
             type="button"
             disabled={loading}
             onClick={onConfirm}
-            className="h-10 px-5 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] disabled:opacity-50 text-white text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="tactile-btn-danger h-10 px-5 text-[13px] whitespace-nowrap"
           >
             <Trash2 size={15} strokeWidth={1.6} />
             <span>{loading ? 'Menghapus...' : confirmLabel}</span>
@@ -1185,7 +1182,7 @@ export function DeleteConfirmModal({
         </>
       }
     >
-      <p className="text-[13.5px] text-[#4B5563] leading-relaxed">{message}</p>
+      <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">{message}</p>
     </DesktopModalShell>
   );
 }
@@ -1246,7 +1243,7 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[13px] font-semibold text-[#4B5563] cursor-pointer whitespace-nowrap"
+            className="tactile-btn-secondary h-10 px-4 text-[13px] whitespace-nowrap"
           >
             Batal
           </button>
@@ -1254,7 +1251,7 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
             type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="h-10 px-5 rounded-xl bg-[#0F294A] hover:bg-[#111827] disabled:opacity-50 text-white text-[13px] font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
           >
             <UserPlus size={15} strokeWidth={1.6} />
             <span>{saving ? 'Mendaftarkan...' : 'Buat Akun Siswa'}</span>
@@ -1265,7 +1262,7 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Nama Siswa
             </label>
             <input
@@ -1274,11 +1271,11 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
               value={form.name}
               onChange={(e) => handleChange('name', e.target.value)}
               placeholder="Nama lengkap siswa"
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               No. HP Login Siswa
             </label>
             <input
@@ -1287,11 +1284,11 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
               value={form.phone}
               onChange={(e) => handleChange('phone', e.target.value)}
               placeholder="08xxxxxxxxxx"
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Kata Sandi Awal
             </label>
             <input
@@ -1301,22 +1298,22 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
               value={form.password}
               onChange={(e) => handleChange('password', e.target.value)}
               placeholder="Min. 6 karakter"
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Level Awal
             </label>
             <input
               type="text"
               value={form.level}
               onChange={(e) => handleChange('level', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Nama Wali Murid
             </label>
             <input
@@ -1324,11 +1321,11 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
               value={form.guardianName}
               onChange={(e) => handleChange('guardianName', e.target.value)}
               placeholder="Contoh: Ibu Dewi"
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               No. HP Wali
             </label>
             <input
@@ -1336,11 +1333,11 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
               value={form.guardianPhone}
               onChange={(e) => handleChange('guardianPhone', e.target.value)}
               placeholder="08xxxxxxxxxx"
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Paket Intensitas
             </label>
             <CustomSelect
@@ -1351,7 +1348,7 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Durasi Kurikulum
             </label>
             <CustomSelect
@@ -1362,7 +1359,7 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Pembayaran Awal (Rp)
             </label>
             <input
@@ -1370,18 +1367,18 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
               min="0"
               value={form.paidAmount}
               onChange={(e) => handleChange('paidAmount', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] font-semibold text-[#111827] tabular-nums focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px] font-mono font-semibold tabular-nums"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Lokasi / Tutor
             </label>
             <input
               type="text"
               value={form.location}
               onChange={(e) => handleChange('location', e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3 text-[13px]"
             />
           </div>
         </div>
@@ -1437,7 +1434,7 @@ export function CreateTaskModal({ isOpen, student, onClose, onCreated, showToast
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[13px] font-semibold text-[#4B5563] cursor-pointer whitespace-nowrap"
+            className="tactile-btn-secondary h-10 px-4 text-[13px] whitespace-nowrap"
           >
             Batal
           </button>
@@ -1445,7 +1442,7 @@ export function CreateTaskModal({ isOpen, student, onClose, onCreated, showToast
             type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="h-10 px-5 rounded-xl bg-[#0F294A] hover:bg-[#111827] disabled:opacity-50 text-white text-[13px] font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
           >
             <ClipboardPlus size={15} strokeWidth={1.6} />
             <span>{saving ? 'Menyimpan...' : 'Kirim Tugas'}</span>
@@ -1455,7 +1452,7 @@ export function CreateTaskModal({ isOpen, student, onClose, onCreated, showToast
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+          <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
             Judul Tugas
           </label>
           <input
@@ -1464,12 +1461,12 @@ export function CreateTaskModal({ isOpen, student, onClose, onCreated, showToast
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Contoh: Latihan 5 Kalimat Demonstratives"
-            className="w-full h-10 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A]"
+            className="tactile-input h-10 px-3.5 text-[13px]"
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Modul Terkait
             </label>
             <input
@@ -1477,23 +1474,23 @@ export function CreateTaskModal({ isOpen, student, onClose, onCreated, showToast
               required
               value={moduleTitle}
               onChange={(e) => setModuleTitle(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3.5 text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Batas Pengumpulan
             </label>
             <input
               type="text"
               value={due}
               onChange={(e) => setDue(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 px-3.5 text-[13px]"
             />
           </div>
         </div>
         <div>
-          <label className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+          <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
             Instruksi Pengerjaan
           </label>
           <textarea
@@ -1501,7 +1498,7 @@ export function CreateTaskModal({ isOpen, student, onClose, onCreated, showToast
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
             placeholder="Tulis panduan singkat untuk siswa..."
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A] resize-none"
+            className="tactile-input px-3.5 py-2.5 text-[13px] resize-none"
           />
         </div>
       </form>

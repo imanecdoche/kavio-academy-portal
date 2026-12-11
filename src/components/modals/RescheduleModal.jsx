@@ -143,7 +143,7 @@ function SnapWheel({ items, value, onChange, formatItem = (v) => String(v), aria
         onClick={() => step(-1)}
         disabled={selectedIndex <= 0}
         aria-label={`Kurangi ${ariaLabel}`}
-        className="p-0.5 text-[#4B5563] hover:text-[#0F294A] disabled:opacity-25 transition cursor-pointer"
+        className="p-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)] disabled:opacity-25 transition cursor-pointer"
       >
         <ChevronUp size={18} strokeWidth={1.6} />
       </button>
@@ -175,10 +175,10 @@ function SnapWheel({ items, value, onChange, formatItem = (v) => String(v), aria
                 transform: `scale(${scale})`,
                 opacity,
               }}
-              className={`w-full h-[28px] snap-center flex items-center justify-center leading-none transition-colors duration-150 tabular-nums ${
+              className={`w-full h-[28px] snap-center flex items-center justify-center font-mono leading-none transition-colors duration-150 tabular-nums ${
                 isFocused
-                  ? 'text-[22px] font-semibold text-[#0F294A]'
-                  : 'text-[18px] font-medium text-[#6B7280]'
+                  ? 'text-[22px] font-semibold text-[var(--accent)]'
+                  : 'text-[18px] font-medium text-[var(--text-muted)]'
               }`}
             >
               {formatItem(item)}
@@ -193,7 +193,7 @@ function SnapWheel({ items, value, onChange, formatItem = (v) => String(v), aria
         onClick={() => step(1)}
         disabled={selectedIndex >= items.length - 1}
         aria-label={`Tambah ${ariaLabel}`}
-        className="p-0.5 text-[#4B5563] hover:text-[#0F294A] disabled:opacity-25 transition cursor-pointer"
+        className="p-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)] disabled:opacity-25 transition cursor-pointer"
       >
         <ChevronDown size={18} strokeWidth={1.6} />
       </button>
@@ -384,7 +384,7 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
       <button
         type="button"
         onClick={handleSubmit}
-        className="w-full h-11 bg-[#0F294A] hover:bg-[#111827] text-white font-semibold text-[14px] rounded-xl transition whitespace-nowrap cursor-pointer"
+        className="tactile-btn-primary w-full h-11 text-[14px] whitespace-nowrap"
       >
         {targetSession.status === 'menunggu_konfirmasi'
           ? 'Simpan Perubahan Jadwal'
@@ -401,7 +401,7 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
       footer={stickyFooter}
     >
       <div className="space-y-4">
-        <div className="bg-[#EFECE6] p-1 rounded-xl grid grid-cols-2 gap-1">
+        <div role="tablist" aria-label="Tab reschedule" className="segmented-track w-full grid grid-cols-2">
           {[
             {
               id: 'form',
@@ -418,12 +418,10 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`py-2 px-3 rounded-lg text-[12.5px] font-semibold transition whitespace-nowrap cursor-pointer ${
-                  active
-                    ? 'bg-[#0F294A] text-white'
-                    : 'text-[#4B5563] hover:text-[#111827]'
-                }`}
+                className="segmented-item text-[12.5px] whitespace-nowrap"
               >
                 {tab.label}
               </button>
@@ -434,13 +432,13 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
         {activeTab === 'form' ? (
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Custom Calendar Date Picker */}
-            <div className="bg-[#FFFFFF] rounded-2xl border border-[#E5E1D8] p-4 space-y-3">
+            <div className="tactile-card p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[#111827]">
-                  <CalendarIcon size={15} className="text-[#0F294A]" />
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)]">
+                  <CalendarIcon size={15} className="text-[var(--accent)]" />
                   <span>Tanggal Pengganti</span>
                 </span>
-                <span className="text-[12px] font-semibold text-[#1D4ED8] tabular-nums whitespace-nowrap">
+                <span className="text-[12px] font-semibold text-[var(--accent)] tabular-nums whitespace-nowrap">
                   {formattedDate}
                 </span>
               </div>
@@ -451,24 +449,24 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
                   onClick={handlePrevMonth}
                   disabled={!canGoPrevMonth}
                   aria-label="Bulan sebelumnya"
-                  className="w-8 h-8 rounded-lg border border-[#E5E1D8] flex items-center justify-center text-[#111827] disabled:opacity-30 hover:bg-[#EFECE6] transition cursor-pointer"
+                  className="tactile-btn-secondary w-8 h-8 !rounded-lg disabled:opacity-30"
                 >
                   <ChevronLeftIcon size={16} />
                 </button>
-                <span className="text-[13.5px] font-semibold text-[#111827]">
+                <span className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                   {MONTH_NAMES[viewMonth]} {viewYear}
                 </span>
                 <button
                   type="button"
                   onClick={handleNextMonth}
                   aria-label="Bulan berikutnya"
-                  className="w-8 h-8 rounded-lg border border-[#E5E1D8] flex items-center justify-center text-[#111827] hover:bg-[#EFECE6] transition cursor-pointer"
+                  className="tactile-btn-secondary w-8 h-8 !rounded-lg"
                 >
                   <ChevronRightIcon size={16} />
                 </button>
               </div>
 
-              <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-[#6B7280]">
+              <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-[var(--text-muted)]">
                 {DAY_HEADERS.map((d) => (
                   <span key={d} className="py-1">
                     {d}
@@ -487,14 +485,14 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
                       type="button"
                       disabled={isDisabled}
                       onClick={() => handleSelectCalendarDate(dateObj, isCurrentMonth)}
-                      className={`h-9 rounded-lg text-[12.5px] font-semibold tabular-nums transition ${
+                      className={`h-9 rounded-lg text-[12.5px] font-semibold font-mono tabular-nums transition ${
                         isSelected
-                          ? 'bg-[#0F294A] text-white'
+                          ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-[var(--shadow-elevated)]'
                           : isDisabled
-                          ? 'text-[#D6D1C7] cursor-not-allowed'
+                          ? 'text-[var(--text-muted)] opacity-35 cursor-not-allowed'
                           : !isCurrentMonth
-                          ? 'text-[#9CA3AF] hover:bg-[#EFECE6] cursor-pointer'
-                          : 'text-[#111827] hover:bg-[#EFECE6] cursor-pointer'
+                          ? 'text-[var(--text-muted)] hover:bg-[var(--ghost-hover)] cursor-pointer'
+                          : 'text-[var(--text-primary)] hover:bg-[var(--ghost-hover)] cursor-pointer'
                       }`}
                     >
                       {dateObj.getDate()}
@@ -505,13 +503,13 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
             </div>
 
             {/* Wheel Time Picker */}
-            <div className="bg-[#FFFFFF] rounded-2xl border border-[#E5E1D8] p-4 space-y-2">
+            <div className="tactile-card p-4 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[#111827]">
-                  <Clock size={15} strokeWidth={1.6} className="text-[#0F294A]" />
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)]">
+                  <Clock size={15} strokeWidth={1.6} className="text-[var(--accent)]" />
                   <span>Waktu Pengganti</span>
                 </span>
-                <span className="text-[11px] font-medium text-[#6B7280]">
+                <span className="text-[11px] font-medium text-[var(--text-muted)]">
                   Min. 5 jam dari sekarang
                 </span>
               </div>
@@ -525,7 +523,7 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
                   ariaLabel="jam"
                 />
 
-                <span className="text-[20px] font-semibold text-[#0F294A] pb-0.5">:</span>
+                <span className="text-[20px] font-semibold text-[var(--accent)] pb-0.5">:</span>
 
                 <SnapWheel
                   items={availableMinutes}
@@ -534,17 +532,17 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
                   ariaLabel="menit"
                 />
 
-                <span className="text-[13px] font-semibold text-[#4B5563] pl-1">WIB</span>
+                <span className="text-[13px] font-semibold text-[var(--text-secondary)] pl-1">WIB</span>
               </div>
             </div>
 
             {/* Reason */}
-            <div className="bg-[#FFFFFF] rounded-2xl border border-[#E5E1D8] p-4 space-y-2">
+            <div className="tactile-card p-4 space-y-2">
               <label
                 htmlFor="reschedule-reason"
-                className="flex items-center gap-1.5 text-[13px] font-semibold text-[#111827]"
+                className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)]"
               >
-                <FileText size={15} strokeWidth={1.6} className="text-[#0F294A]" />
+                <FileText size={15} strokeWidth={1.6} className="text-[var(--accent)]" />
                 <span>Alasan Reschedule</span>
               </label>
               <textarea
@@ -553,17 +551,17 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Contoh: Ada kegiatan sekolah atau acara keluarga..."
-                className="w-full rounded-xl border border-[#E5E1D8] bg-[#F7F6F2] px-3.5 py-2.5 text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#0F294A] resize-none"
+                className="tactile-input px-3.5 py-2.5 text-[13px] resize-none"
               />
             </div>
           </form>
         ) : (
           <div className="space-y-3">
             {pendingSchedules.length === 0 ? (
-              <div className="bg-[#FFFFFF] rounded-2xl border border-[#E5E1D8] p-8 text-center space-y-2">
-                <CalendarIcon size={28} className="mx-auto text-[#9CA3AF]" />
-                <p className="text-[14px] font-semibold text-[#111827]">Tidak ada ajuan pending</p>
-                <p className="text-[12.5px] text-[#6B7280]">
+              <div className="tactile-card p-8 text-center space-y-2">
+                <CalendarIcon size={28} className="mx-auto text-[var(--text-muted)]" />
+                <p className="text-[14px] font-semibold text-[var(--text-primary)]">Tidak ada ajuan pending</p>
+                <p className="text-[12.5px] text-[var(--text-secondary)]">
                   Semua jadwal perubahan Anda sudah dikonfirmasi atau belum ada pengajuan baru.
                 </p>
               </div>
@@ -571,28 +569,28 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
               pendingSchedules.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-[#FFFFFF] rounded-2xl border border-[#E5E1D8] border-l-4 border-l-[#B45309] p-4 space-y-3"
+                  className="tactile-card border-l-[3px] !border-l-[var(--status-warning)] p-4 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-[#6B7280] tabular-nums">
+                      <p className="text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
                         Jadwal Asal: {item.dateLabel} • {item.shortTime}
                       </p>
-                      <h4 className="text-[14px] font-semibold text-[#111827] mt-0.5 leading-snug">
+                      <h4 className="text-[14px] font-semibold text-[var(--text-primary)] mt-0.5 leading-snug">
                         {item.title}
                       </h4>
                     </div>
-                    <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#B45309] whitespace-nowrap shrink-0">
+                    <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--status-warning)] whitespace-nowrap shrink-0">
                       Pending
                     </span>
                   </div>
 
                   {item.rescheduleInfo && (
-                    <div className="p-3 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] space-y-1 text-[12px]">
-                      <p className="font-semibold text-[#0F294A] tabular-nums">
+                    <div className="tactile-well p-3 space-y-1 text-[12px]">
+                      <p className="font-semibold text-[var(--accent)] tabular-nums">
                         Usulan Baru: {item.rescheduleInfo.newDate} • {item.rescheduleInfo.newSlot}
                       </p>
-                      <p className="text-[#4B5563]">Alasan: {item.rescheduleInfo.reason}</p>
+                      <p className="text-[var(--text-secondary)]">Alasan: {item.rescheduleInfo.reason}</p>
                     </div>
                   )}
 
@@ -600,7 +598,7 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
                     <button
                       type="button"
                       onClick={() => handleEditPending(item)}
-                      className="h-10 px-3 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#0F294A] text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                      className="tactile-btn-secondary h-10 px-3 text-[12.5px] whitespace-nowrap"
                     >
                       <Pencil size={14} strokeWidth={1.6} />
                       <span>Edit</span>
@@ -608,7 +606,7 @@ export default function RescheduleModal({ isOpen, onClose, session }) {
                     <button
                       type="button"
                       onClick={() => cancelReschedule(item.id)}
-                      className="h-10 px-3 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#FEE2E2]/40 text-[#B91C1C] text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                      className="tactile-btn-danger h-10 px-3 text-[12.5px] whitespace-nowrap"
                     >
                       <Trash2 size={14} strokeWidth={1.6} />
                       <span>Batalkan</span>

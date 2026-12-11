@@ -144,7 +144,7 @@ export default function Schedule() {
       <TopHeader
         title="Jadwal Kelas"
         rightAction={
-          <div className="flex items-center gap-1 -mr-2">
+          <div className="flex items-center gap-1 -mr-1.5">
             <button
               type="button"
               onClick={() => navigate('/jadwal/notifikasi')}
@@ -153,19 +153,19 @@ export default function Schedule() {
                   ? `Notifikasi perubahan jadwal (${unreadNotifCount} baru)`
                   : 'Notifikasi perubahan jadwal'
               }
-              className="w-10 h-10 rounded-xl flex items-center justify-center text-[#111827] hover:bg-[#EFECE6] transition-colors cursor-pointer"
+              className="tactile-btn-ghost w-9 h-9 rounded-full"
             >
               <BellIcon
                 size={20}
                 active={unreadNotifCount > 0}
-                className={unreadNotifCount > 0 ? 'text-[#1D4ED8]' : 'text-[#111827]'}
+                className={unreadNotifCount > 0 ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'}
               />
             </button>
             <button
               type="button"
               onClick={() => showToast('Menampilkan tanggal yang memiliki sesi belajar.', 'info')}
               aria-label="Info kalender"
-              className="w-10 h-10 rounded-xl flex items-center justify-center text-[#111827] hover:bg-[#EFECE6] transition-colors cursor-pointer"
+              className="tactile-btn-ghost w-9 h-9 rounded-full text-[var(--text-primary)]"
             >
               <CalendarIcon size={20} />
             </button>
@@ -190,11 +190,14 @@ export default function Schedule() {
               const isDayCompleted = isSessionCompleted(daySession);
               const isDayNext = daySession && daySession.id === nextSessionId;
 
-              let colorStyle = 'bg-white text-[#111827] border border-[#E5E1D8]';
+              let colorStyle =
+                'bg-[var(--bg-thumb)] text-[var(--text-primary)] border border-[var(--border-elevated)] shadow-[var(--shadow-elevated)]';
               if (isDayCompleted) {
-                colorStyle = 'bg-[#0F766E] text-white border border-[#0F766E]';
+                colorStyle =
+                  'bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)] shadow-[var(--shadow-elevated)]';
               } else if (isDayNext) {
-                colorStyle = 'bg-[#0F294A] text-white border border-[#0F294A]';
+                colorStyle =
+                  'bg-[var(--accent)] text-[var(--accent-fg)] border border-transparent shadow-[var(--shadow-elevated)]';
               }
 
               return (
@@ -209,12 +212,12 @@ export default function Schedule() {
                       setSelectedDay(day.key);
                     }
                   }}
-                  className={`w-14 h-16 rounded-xl snap-center flex flex-col items-center justify-center transition-all shrink-0 cursor-pointer ${colorStyle} ${
-                    active ? 'ring-2 ring-[#111827] ring-offset-2 ring-offset-[#F7F6F2]' : 'opacity-85 hover:opacity-100'
+                  className={`w-14 h-16 rounded-2xl snap-center flex flex-col items-center justify-center transition-all shrink-0 cursor-pointer ${colorStyle} ${
+                    active ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--bg-app)]' : 'opacity-80 hover:opacity-100'
                   }`}
                 >
-                  <span className="text-[11px] font-semibold opacity-90">{day.month}</span>
-                  <span className="text-[16px] font-bold leading-5 tabular-nums">{day.date}</span>
+                  <span className="text-[11px] font-medium opacity-90">{day.month}</span>
+                  <span className="text-[16px] font-semibold font-mono leading-5 tabular-nums">{day.date}</span>
                 </button>
               );
             })}
@@ -223,35 +226,39 @@ export default function Schedule() {
 
         {/* Active Session Detail Card */}
         {activeSession ? (
-          <section className="rounded-2xl bg-[#0F294A] text-white p-5 space-y-3">
+          <section className="tactile-panel p-5 space-y-3.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="block text-[11px] font-semibold text-white/75 uppercase tracking-wider">
+                <span className="block text-[11px] font-semibold text-[var(--accent)] uppercase tracking-wider">
                   {isSelectedActuallyToday ? 'Hari Ini' : activeSession.dateLabel}
                 </span>
-                <h2 className="text-[18px] font-bold text-white mt-1 leading-6">
+                <h2 className="text-[18px] font-semibold text-[var(--text-primary)] mt-1 leading-6">
                   {activeSession.title}
                 </h2>
               </div>
               {(isActiveWaiting || isActiveCompleted) && (
-                <span className="text-[11px] font-semibold text-white/90 whitespace-nowrap">
+                <span
+                  className={`text-[11px] font-semibold whitespace-nowrap ${
+                    isActiveCompleted ? 'text-[var(--status-success)]' : 'text-[var(--status-warning)]'
+                  }`}
+                >
                   {isActiveWaiting ? 'Menunggu Konfirmasi' : 'Selesai'}
                 </span>
               )}
             </div>
 
-            <div className="space-y-1.5 text-[13px] text-white/90 leading-5">
-              <p className="flex items-center gap-2 font-medium text-white">
-                <Clock size={14} className="shrink-0 text-white/80" />
+            <div className="tactile-well p-3 space-y-1.5 text-[13px] leading-5">
+              <p className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                <Clock size={14} className="shrink-0 text-[var(--text-secondary)]" />
                 <span>{activeSession.time} • {activeSession.location}</span>
               </p>
-              <p className="flex items-center gap-2 text-white/80">
-                <UserCheck size={14} className="shrink-0 text-white/80" />
+              <p className="flex items-center gap-2 text-[var(--text-secondary)]">
+                <UserCheck size={14} className="shrink-0 text-[var(--text-muted)]" />
                 <span>Materi: {activeSession.topic} • Bersama {activeSession.teacher}</span>
               </p>
               {activeSession.rescheduleInfo && (
-                <p className="flex items-center gap-2 text-white/85 text-[12px]">
-                  <MapPin size={14} className="shrink-0 text-white/80" />
+                <p className="flex items-center gap-2 text-[var(--status-warning)] text-[12px]">
+                  <MapPin size={14} className="shrink-0" />
                   <span>
                     Usulan: {activeSession.rescheduleInfo.newDate} ({activeSession.rescheduleInfo.newSlot})
                   </span>
@@ -260,11 +267,11 @@ export default function Schedule() {
             </div>
 
             {canRescheduleActive && (
-              <div className="pt-1">
+              <div className="pt-0.5">
                 <button
                   type="button"
                   onClick={() => setRescheduleTarget(activeSession)}
-                  className="w-full h-11 rounded-xl bg-white hover:bg-[#EFECE6] active:scale-[0.98] text-[#0F294A] text-[13px] font-bold transition-all duration-150 whitespace-nowrap cursor-pointer"
+                  className="tactile-btn-primary w-full h-10 text-[13px] whitespace-nowrap"
                 >
                   Ajukan Reschedule
                 </button>
@@ -272,14 +279,14 @@ export default function Schedule() {
             )}
           </section>
         ) : (
-          <section className="rounded-2xl bg-white border border-[#E5E1D8] p-6 text-center space-y-2">
-            <div className="flex justify-center text-[#6B7280]">
+          <section className="tactile-card p-6 text-center space-y-2">
+            <div className="flex justify-center text-[var(--text-muted)]">
               <CalendarOff size={24} />
             </div>
-            <h2 className="text-[15px] font-bold text-[#111827]">
+            <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
               Tidak ada sesi hari ini
             </h2>
-            <p className="text-[12.5px] text-[#4B5563] leading-5">
+            <p className="text-[12.5px] text-[var(--text-secondary)] leading-5">
               Belum ada jadwal kelas tatap muka yang terdaftar untuk tanggal ini.
             </p>
           </section>
@@ -287,7 +294,7 @@ export default function Schedule() {
 
         {/* Fixed Complete Schedule List */}
         <section className="space-y-3">
-          <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#4B5563] px-1">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] px-1">
             Daftar Jadwal
           </h3>
 
@@ -299,27 +306,27 @@ export default function Schedule() {
               return (
                 <div
                   key={session.id}
-                  className={`rounded-2xl bg-white border border-[#E5E1D8] p-4 space-y-3 ${
-                    isCompleted ? 'opacity-75' : ''
+                  className={`tactile-card p-4 space-y-3 ${
+                    isCompleted ? 'opacity-70' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[12px] font-semibold text-[#4B5563] whitespace-nowrap">
+                      <p className="text-[12px] font-medium text-[var(--text-secondary)] whitespace-nowrap">
                         {session.dateLabel} • {session.shortTime}
                       </p>
-                      <h4 className="text-[14px] font-bold text-[#111827] mt-0.5 leading-5">
+                      <h4 className="text-[14px] font-semibold text-[var(--text-primary)] mt-0.5 leading-5">
                         {session.title}
                       </h4>
                     </div>
 
                     <span
-                      className={`text-[11px] font-bold whitespace-nowrap shrink-0 ${
+                      className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${
                         isWaiting
-                          ? 'text-[#B45309]'
+                          ? 'text-[var(--status-warning)]'
                           : isCompleted
-                          ? 'text-[#0F766E]'
-                          : 'text-[#1D4ED8]'
+                          ? 'text-[var(--status-success)]'
+                          : 'text-[var(--accent)]'
                       }`}
                     >
                       {isWaiting ? 'Menunggu Konfirmasi' : isCompleted ? 'Selesai' : 'Terjadwal'}
@@ -327,7 +334,7 @@ export default function Schedule() {
                   </div>
 
                   {session.rescheduleInfo && (
-                    <p className="text-[12px] text-[#92400E] bg-[#FEF3C7] px-3 py-2 rounded-xl">
+                    <p className="tactile-well text-[12px] text-[var(--status-warning)] px-3 py-2">
                       Ajuan pindah: {session.rescheduleInfo.newDate} ({session.rescheduleInfo.newSlot})
                     </p>
                   )}
@@ -336,7 +343,7 @@ export default function Schedule() {
                     <button
                       type="button"
                       onClick={() => setRescheduleTarget(session)}
-                      className="w-full h-10 px-4 rounded-xl bg-[#0F294A] hover:bg-[#111827] active:scale-[0.98] text-white text-[13px] font-semibold flex items-center justify-center transition-all duration-150 whitespace-nowrap cursor-pointer"
+                      className="tactile-btn-primary w-full h-10 px-4 text-[13px] whitespace-nowrap"
                     >
                       Ajukan Reschedule
                     </button>

@@ -16,6 +16,7 @@ import {
 import logoWhite from '../assets/kavio_academy_logo_white.png';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
 import CustomSelect from '../components/ui/CustomSelect';
+import ThemeSelector from '../components/ui/ThemeSelector';
 import {
   LayoutDashboardIcon,
   UsersIcon,
@@ -60,18 +61,18 @@ import {
 
 function statusTextStyle(status) {
   if (status === 'lunas' || status === 'selesai' || status === 'dinilai' || status === 'aktif') {
-    return 'text-[#0F766E]';
+    return 'text-[var(--status-success)]';
   }
   if (status === 'dp_terbayar' || status === 'menunggu_konfirmasi') {
-    return 'text-[#B45309]';
+    return 'text-[var(--status-warning)]';
   }
   if (status === 'menunggu_verifikasi' || status === 'dikirim' || status === 'berlangsung') {
-    return 'text-[#1D4ED8]';
+    return 'text-[var(--accent)]';
   }
   if (status === 'nonaktif') {
-    return 'text-[#B91C1C]';
+    return 'text-[var(--status-danger)]';
   }
-  return 'text-[#6B7280]';
+  return 'text-[var(--text-muted)]';
 }
 
 function billingLabel(status) {
@@ -91,7 +92,7 @@ function packageStatusLabel(status) {
 }
 
 function AdminLoginScreen() {
-  const { isAuthenticated, isAdmin, user, login, logout, showToast } = useApp();
+  const { isAuthenticated, isAdmin, user, login, logout, showToast, resolvedTheme } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -109,18 +110,26 @@ function AdminLoginScreen() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#F7F6F2] flex items-center justify-center p-4 sm:p-8">
-      <div className="w-full max-w-md bg-[#FFFFFF] border border-[#E5E1D8] rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col items-center text-center">
-          <img src={logoNavy} alt="KAVIO Academy" className="h-10 w-auto object-contain mb-3" />
-          <h1 className="text-[20px] font-semibold text-[#111827]">KAVIO Admin Console</h1>
-          <p className="text-[13px] text-[#6B7280] mt-1">
+    <div className="min-h-screen w-full bg-[var(--bg-app)] flex items-center justify-center p-4 sm:p-8">
+      <div className="tactile-panel w-full max-w-md p-6 sm:p-8 space-y-6">
+        <div className="flex items-center justify-between gap-3">
+          <img
+            src={resolvedTheme === 'dark' ? logoWhite : logoNavy}
+            alt="KAVIO Academy"
+            className="h-9 w-auto object-contain"
+          />
+          <ThemeSelector />
+        </div>
+
+        <div>
+          <h1 className="text-[20px] font-semibold text-[var(--text-primary)]">KAVIO Admin Console</h1>
+          <p className="text-[13px] text-[var(--text-secondary)] mt-1">
             Panel operasional siswa, paket belajar, pembayaran &amp; jadwal
           </p>
         </div>
 
         {isAuthenticated && !isAdmin && (
-          <div className="rounded-xl bg-[#EFECE6] border border-[#E5E1D8] p-4 text-[12.5px] text-[#111827] space-y-2.5">
+          <div className="tactile-well p-4 text-[12.5px] text-[var(--text-primary)] space-y-2.5">
             <p className="font-medium leading-relaxed">
               Anda sedang masuk sebagai akun Portal ({user.name}). Keluar terlebih dahulu untuk
               masuk sebagai Admin.
@@ -128,7 +137,7 @@ function AdminLoginScreen() {
             <button
               type="button"
               onClick={logout}
-              className="w-full h-9 rounded-xl bg-[#B45309] hover:bg-[#92400E] text-white font-semibold text-[12.5px] transition cursor-pointer whitespace-nowrap"
+              className="tactile-btn-secondary w-full h-9 text-[12.5px] text-[var(--status-warning)] whitespace-nowrap"
             >
               Keluar dari Akun Saat Ini
             </button>
@@ -137,14 +146,14 @@ function AdminLoginScreen() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="admin-email" className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label htmlFor="admin-email" className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Email Admin
             </label>
             <div className="relative">
               <Mail
                 size={15}
                 strokeWidth={1.6}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               />
               <input
                 id="admin-email"
@@ -152,19 +161,19 @@ function AdminLoginScreen() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@kavio.id"
-                className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#EFECE6] border border-[#E5E1D8] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#0F294A]"
+                className="tactile-input h-11 pl-10 pr-3.5 text-[13.5px]"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="admin-password" className="block text-[12px] font-semibold text-[#4B5563] mb-1.5">
+            <label htmlFor="admin-password" className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Kata Sandi
             </label>
             <div className="relative">
               <LockIcon
                 size={15}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               />
               <input
                 id="admin-password"
@@ -172,7 +181,7 @@ function AdminLoginScreen() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan kata sandi admin"
-                className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#EFECE6] border border-[#E5E1D8] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#0F294A]"
+                className="tactile-input h-11 pl-10 pr-3.5 text-[13.5px]"
               />
             </div>
           </div>
@@ -180,14 +189,14 @@ function AdminLoginScreen() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full h-11 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[13.5px] font-semibold transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            className="tactile-btn-primary w-full h-11 text-[13.5px] whitespace-nowrap"
           >
             {submitting ? 'Memverifikasi...' : 'Masuk ke Admin Console'}
           </button>
         </form>
 
-        <div className="text-center pt-3 border-t border-[#E5E1D8]">
-          <Link to="/" className="text-[12.5px] font-semibold text-[#1D4ED8] hover:underline">
+        <div className="text-center pt-3 border-t border-[var(--border-hairline)]">
+          <Link to="/" className="text-[12.5px] font-semibold text-[var(--accent)] hover:underline">
             Kembali ke Portal Siswa &amp; Wali
           </Link>
         </div>
@@ -198,6 +207,7 @@ function AdminLoginScreen() {
 
 export default function AdminDashboard() {
   const {
+    resolvedTheme,
     isAuthenticated,
     isAdmin,
     firebaseUser,
@@ -508,12 +518,16 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#F7F6F2] text-[#111827]">
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[var(--bg-app)] text-[var(--text-primary)]">
       {/* Fixed 240px Desktop Sidebar (lg and up) */}
-      <aside className="hidden lg:flex w-60 bg-[#0F294A] text-white flex-col shrink-0 sticky top-0 h-screen">
-        <div className="px-6 py-6 border-b border-white/10">
-          <img src={logoWhite} alt="KAVIO Academy" className="h-8 w-auto object-contain" />
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60 mt-3">
+      <aside className="hidden lg:flex w-60 bg-[var(--bg-surface)] border-r border-[var(--border-hairline)] text-[var(--text-primary)] flex-col shrink-0 sticky top-0 h-screen">
+        <div className="px-6 py-6 border-b border-[var(--border-hairline)]">
+          <img
+            src={resolvedTheme === 'dark' ? logoWhite : logoNavy}
+            alt="KAVIO Academy"
+            className="h-8 w-auto object-contain"
+          />
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mt-3">
             Admin Console
           </p>
         </div>
@@ -527,20 +541,24 @@ export default function AdminDashboard() {
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-[13.5px] font-semibold transition cursor-pointer whitespace-nowrap ${
+                className={`w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-[13.5px] transition cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#FFFFFF] text-[#0F294A]'
-                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[var(--bg-thumb)] text-[var(--text-primary)] font-medium border border-[var(--border-elevated)] shadow-[var(--shadow-elevated)]'
+                    : 'tactile-btn-ghost font-normal'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon size={17} active={active} />
+                  <Icon
+                    size={17}
+                    active={active}
+                    className={active ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'}
+                  />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.count > 0 && (
                   <span
-                    className={`text-[12px] font-semibold tabular-nums ${
-                      active ? 'text-[#1D4ED8]' : 'text-white/90'
+                    className={`text-[12px] font-mono font-semibold tabular-nums ${
+                      active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
                     }`}
                   >
                     {item.count}
@@ -551,14 +569,20 @@ export default function AdminDashboard() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/10 space-y-2">
+        <div className="p-4 border-t border-[var(--border-hairline)] space-y-2.5">
           <div className="px-2 pb-1">
-            <p className="text-[11px] text-white/60">Masuk sebagai</p>
-            <p className="text-[12.5px] font-semibold truncate">{firebaseUser?.email}</p>
+            <p className="text-[11px] text-[var(--text-muted)]">Masuk sebagai</p>
+            <p className="text-[12.5px] font-semibold text-[var(--text-primary)] truncate">
+              {firebaseUser?.email}
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-2 px-1 py-0.5">
+            <span className="text-[11.5px] font-medium text-[var(--text-secondary)]">Tema</span>
+            <ThemeSelector />
           </div>
           <Link
             to="/"
-            className="w-full h-9 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-[12.5px] font-semibold flex items-center justify-between transition whitespace-nowrap"
+            className="tactile-btn-secondary w-full h-9 px-3 !rounded-xl justify-between text-[12.5px] whitespace-nowrap"
           >
             <span>Portal Siswa</span>
             <ExternalLink size={14} strokeWidth={1.6} />
@@ -566,7 +590,7 @@ export default function AdminDashboard() {
           <button
             type="button"
             onClick={logout}
-            className="w-full h-9 px-3 rounded-xl text-white/80 hover:bg-white/10 hover:text-white text-[12.5px] font-semibold flex items-center gap-2 transition cursor-pointer whitespace-nowrap"
+            className="tactile-btn-ghost w-full h-9 px-3 rounded-xl justify-start text-[12.5px] font-medium hover:!bg-[var(--status-danger-bg)] hover:!text-[var(--status-danger)] whitespace-nowrap"
           >
             <LogOut size={14} strokeWidth={1.6} />
             <span>Keluar Admin</span>
@@ -577,8 +601,8 @@ export default function AdminDashboard() {
       {/* Main Responsive Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Desktop Header */}
-        <header className="hidden lg:flex h-16 bg-[#FFFFFF] border-b border-[#E5E1D8] px-8 items-center justify-between gap-4 sticky top-0 z-20">
-          <h1 className="text-[18px] font-semibold text-[#111827] whitespace-nowrap">
+        <header className="hidden lg:flex h-16 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] px-8 items-center justify-between gap-4 sticky top-0 z-20">
+          <h1 className="text-[18px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
             {navItems.find((n) => n.id === tab)?.label}
           </h1>
 
@@ -586,14 +610,14 @@ export default function AdminDashboard() {
             <div className="relative w-72">
               <SearchIcon
                 size={15}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama siswa atau No. Invoice..."
-                className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-[#EFECE6] text-[13px] text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:bg-[#FFFFFF] focus:border focus:border-[#0F294A]"
+                className="tactile-input h-10 pl-9 pr-3.5 text-[13px]"
               />
             </div>
 
@@ -605,10 +629,10 @@ export default function AdminDashboard() {
                   onClick={() =>
                     pushEnabled ? disablePushNotifications() : enablePushNotifications()
                   }
-                  className={`h-10 px-3.5 rounded-xl text-[12.5px] font-semibold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
+                  className={`h-10 px-3.5 text-[12.5px] whitespace-nowrap ${
                     pushEnabled
-                      ? 'bg-[#0F766E] text-white hover:bg-[#0D655E]'
-                      : 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A]'
+                      ? 'tactile-btn-secondary !border-[var(--status-success-border)] text-[var(--status-success)]'
+                      : 'tactile-btn-secondary'
                   }`}
                 >
                   <BellIcon size={15} active={pushEnabled} />
@@ -618,7 +642,7 @@ export default function AdminDashboard() {
                   <button
                     type="button"
                     onClick={sendTestPushNotification}
-                    className="h-10 px-3 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#1D4ED8] text-[12px] font-semibold whitespace-nowrap cursor-pointer"
+                    className="tactile-btn-secondary h-10 px-3 text-[var(--accent)] text-[12px] whitespace-nowrap"
                   >
                     Tes
                   </button>
@@ -629,7 +653,7 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={loadData}
-              className="h-10 px-3.5 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A] text-[12.5px] font-semibold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+              className="tactile-btn-secondary h-10 px-3.5 text-[12.5px] whitespace-nowrap"
             >
               <RefreshCw size={14} strokeWidth={1.6} className={loading ? 'animate-spin' : ''} />
               <span>Muat Ulang</span>
@@ -638,7 +662,7 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => setCreateStudentOpen(true)}
-              className="h-10 px-4 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[12.5px] font-semibold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+              className="tactile-btn-primary h-10 px-4 text-[12.5px] whitespace-nowrap"
             >
               <UserPlus size={15} strokeWidth={1.6} />
               <span>Tambah Siswa</span>
@@ -647,10 +671,14 @@ export default function AdminDashboard() {
         </header>
 
         {/* Mobile Header */}
-        <header className="lg:hidden bg-[#FFFFFF] border-b border-[#E5E1D8] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex items-center justify-between gap-2 sticky top-0 z-20">
+        <header className="lg:hidden bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex items-center justify-between gap-2 sticky top-0 z-20">
           <div className="flex items-center gap-2 min-w-0">
-            <img src={logoNavy} alt="KAVIO" className="h-6 w-auto object-contain shrink-0" />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563] border-l border-[#E5E1D8] pl-2 truncate">
+            <img
+              src={resolvedTheme === 'dark' ? logoWhite : logoNavy}
+              alt="KAVIO"
+              className="h-6 w-auto object-contain shrink-0"
+            />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] border-l border-[var(--border-hairline)] pl-2 truncate">
               Admin
             </span>
           </div>
@@ -664,20 +692,20 @@ export default function AdminDashboard() {
                   onClick={() =>
                     pushEnabled ? disablePushNotifications() : enablePushNotifications()
                   }
-                  className={`h-10 px-3.5 rounded-xl text-[12.5px] font-semibold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
+                  className={`h-9 px-3 text-[12px] whitespace-nowrap ${
                     pushEnabled
-                      ? 'bg-[#0F766E] text-white hover:bg-[#0D655E]'
-                      : 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A]'
+                      ? 'tactile-btn-secondary !border-[var(--status-success-border)] text-[var(--status-success)]'
+                      : 'tactile-btn-secondary'
                   }`}
                 >
-                  <BellIcon size={15} active={pushEnabled} />
-                  <span>{pushEnabled ? 'Notif Aktif' : 'Aktifkan Notif'}</span>
+                  <BellIcon size={14} active={pushEnabled} />
+                  <span>{pushEnabled ? 'Notif' : 'Aktifkan'}</span>
                 </button>
                 {pushEnabled && (
                   <button
                     type="button"
                     onClick={sendTestPushNotification}
-                    className="h-10 px-3 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#1D4ED8] text-[12px] font-semibold whitespace-nowrap cursor-pointer"
+                    className="tactile-btn-secondary h-9 px-2.5 text-[var(--accent)] text-[11.5px] whitespace-nowrap"
                   >
                     Tes
                   </button>
@@ -689,14 +717,14 @@ export default function AdminDashboard() {
               type="button"
               onClick={loadData}
               aria-label="Muat ulang data"
-              className="w-9 h-9 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#0F294A] flex items-center justify-center cursor-pointer"
+              className="tactile-btn-secondary w-9 h-9"
             >
               <RefreshCw size={15} strokeWidth={1.7} className={loading ? 'animate-spin' : ''} />
             </button>
             <button
               type="button"
               onClick={() => setCreateStudentOpen(true)}
-              className="h-9 px-3 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="tactile-btn-primary h-9 px-3 text-[12px] whitespace-nowrap"
             >
               <UserPlus size={14} strokeWidth={1.7} />
               <span>Siswa</span>
@@ -705,7 +733,7 @@ export default function AdminDashboard() {
               type="button"
               onClick={() => setMobileAccountOpen(true)}
               aria-label="Akun Admin"
-              className="w-9 h-9 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] text-[#0F294A] flex items-center justify-center cursor-pointer"
+              className="tactile-btn-secondary w-9 h-9"
             >
               <UserIcon size={16} />
             </button>
@@ -715,24 +743,24 @@ export default function AdminDashboard() {
         {/* Mobile Search & Title Strip */}
         <div className="lg:hidden px-4 pt-3 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h1 className="text-[17px] font-bold text-[#111827]">
+            <h1 className="text-[17px] font-semibold text-[var(--text-primary)]">
               {navItems.find((n) => n.id === tab)?.label}
             </h1>
-            <span className="text-[11.5px] font-medium text-[#6B7280] tabular-nums">
+            <span className="text-[11.5px] font-mono font-medium text-[var(--text-muted)] tabular-nums">
               {students.length} Siswa
             </span>
           </div>
           <div className="relative">
             <SearchIcon
               size={15}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama siswa atau No. Invoice..."
-              className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0F294A]"
+              className="tactile-input h-10 pl-9 pr-3.5 text-[13px]"
             />
           </div>
         </div>
@@ -741,62 +769,62 @@ export default function AdminDashboard() {
           {/* TAB 1: OVERVIEW */}
           {tab === 'overview' && (
             <div className="space-y-5 lg:space-y-6">
-              <div className="bg-[#FFFFFF] border border-[#E5E1D8] rounded-2xl grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#E5E1D8]">
+              <div className="tactile-card grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[var(--border-hairline)]">
                 <div className="p-4 sm:p-6">
-                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[#6B7280]">
+                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[var(--text-secondary)]">
                     Siswa Aktif
                   </p>
-                  <p className="text-[24px] sm:text-[28px] font-semibold text-[#0F294A] mt-1 tabular-nums whitespace-nowrap">
+                  <p className="text-[24px] sm:text-[28px] font-semibold font-mono text-[var(--text-primary)] mt-1 tabular-nums whitespace-nowrap">
                     {students.length}
                   </p>
-                  <p className="text-[11px] text-[#6B7280] mt-1">Tersinkron ke Firebase</p>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-1">Tersinkron ke Firebase</p>
                 </div>
                 <div className="p-4 sm:p-6">
-                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[#6B7280]">
+                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[var(--text-secondary)]">
                     Verifikasi Bayar
                   </p>
-                  <p className="text-[24px] sm:text-[28px] font-semibold text-[#1D4ED8] mt-1 tabular-nums whitespace-nowrap">
+                  <p className="text-[24px] sm:text-[28px] font-semibold font-mono text-[var(--accent)] mt-1 tabular-nums whitespace-nowrap">
                     {pendingPayments.length}
                   </p>
-                  <p className="text-[11px] text-[#6B7280] mt-1">Transfer masuk</p>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-1">Transfer masuk</p>
                 </div>
                 <div className="p-4 sm:p-6">
-                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[#6B7280]">
+                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[var(--text-secondary)]">
                     Antrean Reschedule
                   </p>
-                  <p className="text-[24px] sm:text-[28px] font-semibold text-[#B45309] mt-1 tabular-nums whitespace-nowrap">
+                  <p className="text-[24px] sm:text-[28px] font-semibold font-mono text-[var(--status-warning)] mt-1 tabular-nums whitespace-nowrap">
                     {pendingReschedules.length}
                   </p>
-                  <p className="text-[11px] text-[#6B7280] mt-1">Perlu persetujuan</p>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-1">Perlu persetujuan</p>
                 </div>
                 <div className="p-4 sm:p-6">
-                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[#6B7280]">
+                  <p className="text-[11.5px] sm:text-[12px] font-medium text-[var(--text-secondary)]">
                     Tugas Dikirim
                   </p>
-                  <p className="text-[24px] sm:text-[28px] font-semibold text-[#0F766E] mt-1 tabular-nums whitespace-nowrap">
+                  <p className="text-[24px] sm:text-[28px] font-semibold font-mono text-[var(--status-success)] mt-1 tabular-nums whitespace-nowrap">
                     {ungradedTasks.length}
                   </p>
-                  <p className="text-[11px] text-[#6B7280] mt-1">Menunggu nilai</p>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-1">Menunggu nilai</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
-                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 sm:p-6 space-y-4">
+                <section className="tactile-card p-4 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[15px] font-semibold text-[#111827]">
+                    <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                       Antrean Verifikasi Pembayaran
                     </h2>
                     <button
                       type="button"
                       onClick={() => setTab('payments')}
-                      className="text-[12px] font-semibold text-[#1D4ED8] hover:underline cursor-pointer whitespace-nowrap"
+                      className="text-[12px] font-semibold text-[var(--accent)] hover:underline cursor-pointer whitespace-nowrap"
                     >
                       Lihat Semua
                     </button>
                   </div>
 
                   {pendingPayments.length === 0 ? (
-                    <p className="text-[13px] text-[#6B7280] py-6 text-center bg-[#F7F6F2] rounded-xl border border-[#E5E1D8]">
+                    <p className="tactile-well text-[13px] text-[var(--text-muted)] py-6 text-center">
                       Tidak ada pembayaran yang menunggu verifikasi.
                     </p>
                   ) : (
@@ -804,13 +832,13 @@ export default function AdminDashboard() {
                       {pendingPayments.map(({ student, payment }) => (
                         <div
                           key={payment.id}
-                          className="p-3.5 sm:p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className="tactile-well p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
-                            <p className="text-[13.5px] font-semibold text-[#111827] tabular-nums">
+                            <p className="text-[13.5px] font-semibold text-[var(--text-primary)] tabular-nums">
                               {student.user.name} • {formatIDR(payment.amount)}
                             </p>
-                            <p className="text-[12px] text-[#6B7280] mt-0.5">
+                            <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
                               {payment.invoiceNo} • Paket {payment.packageTier} ({payment.method})
                             </p>
                           </div>
@@ -823,7 +851,7 @@ export default function AdminDashboard() {
                                 payment.remainingBalance > 0 ? 'dp_terbayar' : 'lunas'
                               )
                             }
-                            className="h-9 px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#0D655E] text-white text-[12px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                            className="tactile-btn-primary h-9 px-3.5 text-[12px] shrink-0 whitespace-nowrap"
                           >
                             <CheckIcon size={14} />
                             <span>Verifikasi</span>
@@ -834,22 +862,22 @@ export default function AdminDashboard() {
                   )}
                 </section>
 
-                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 sm:p-6 space-y-4">
+                <section className="tactile-card p-4 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[15px] font-semibold text-[#111827]">
+                    <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                       Permintaan Reschedule Sesi
                     </h2>
                     <button
                       type="button"
                       onClick={() => setTab('schedules')}
-                      className="text-[12px] font-semibold text-[#1D4ED8] hover:underline cursor-pointer whitespace-nowrap"
+                      className="text-[12px] font-semibold text-[var(--accent)] hover:underline cursor-pointer whitespace-nowrap"
                     >
                       Kelola Jadwal
                     </button>
                   </div>
 
                   {pendingReschedules.length === 0 ? (
-                    <p className="text-[13px] text-[#6B7280] py-6 text-center bg-[#F7F6F2] rounded-xl border border-[#E5E1D8]">
+                    <p className="tactile-well text-[13px] text-[var(--text-muted)] py-6 text-center">
                       Tidak ada pengajuan reschedule saat ini.
                     </p>
                   ) : (
@@ -857,20 +885,20 @@ export default function AdminDashboard() {
                       {pendingReschedules.map(({ student, schedule }) => (
                         <div
                           key={`${student.studentId}-${schedule.id}`}
-                          className="p-3.5 sm:p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className="tactile-well p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
-                            <p className="text-[13.5px] font-semibold text-[#111827]">
+                            <p className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                               {student.user.name} — {schedule.title}
                             </p>
-                            <p className="text-[12px] text-[#4B5563] mt-0.5 tabular-nums">
+                            <p className="text-[12px] text-[var(--text-secondary)] mt-0.5 tabular-nums">
                               Minta pindah ke{' '}
-                              <strong className="text-[#111827]">
+                              <strong className="text-[var(--text-primary)]">
                                 {schedule.rescheduleInfo?.newDate} ({schedule.rescheduleInfo?.newSlot})
                               </strong>
                             </p>
                             {schedule.rescheduleInfo?.reason && (
-                              <p className="text-[11.5px] text-[#6B7280] mt-0.5">
+                              <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5">
                                 Alasan: {schedule.rescheduleInfo.reason}
                               </p>
                             )}
@@ -879,14 +907,14 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => handleResolveReschedule(student, schedule, 'approve')}
-                              className="flex-1 sm:flex-initial h-9 px-3 rounded-xl bg-[#0F766E] hover:bg-[#0D655E] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                              className="tactile-btn-primary flex-1 sm:flex-initial h-9 px-3 text-[12px] whitespace-nowrap"
                             >
                               Setujui
                             </button>
                             <button
                               type="button"
                               onClick={() => handleResolveReschedule(student, schedule, 'reject')}
-                              className="flex-1 sm:flex-initial h-9 px-3 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                              className="tactile-btn-secondary flex-1 sm:flex-initial h-9 px-3 text-[12px] whitespace-nowrap"
                             >
                               Tolak
                             </button>
@@ -921,21 +949,21 @@ export default function AdminDashboard() {
                     <div
                       key={s.studentId}
                       onContextMenu={(e) => handleStudentContextMenu(e, s)}
-                      className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 space-y-3"
+                      className="tactile-card p-4 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-[15px] font-bold text-[#111827] truncate">
+                          <p className="text-[15px] font-semibold text-[var(--text-primary)] truncate">
                             {s.user.name}
                           </p>
-                          <p className="text-[11.5px] text-[#6B7280] tabular-nums">
+                          <p className="text-[11.5px] font-mono text-[var(--text-muted)] tabular-nums">
                             {s.studentId} • {s.user.phone}
                           </p>
                         </div>
                         <div className="flex items-start gap-2.5 shrink-0">
                           <div className="text-right">
                             <span
-                              className={`block text-[10.5px] font-bold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
+                              className={`block text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
                                 pkg?.status || 'aktif'
                               )}`}
                             >
@@ -954,35 +982,35 @@ export default function AdminDashboard() {
                             data-student-action-menu
                             onClick={(e) => handleStudentMenuButton(e, s)}
                             aria-label={`Menu aksi ${s.user.name}`}
-                            className="w-9 h-9 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#0F294A] flex items-center justify-center cursor-pointer"
+                            className="tactile-btn-secondary w-9 h-9 !rounded-xl"
                           >
                             <Menu size={16} strokeWidth={1.7} />
                           </button>
                         </div>
                       </div>
 
-                      <div className="rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] p-3 grid grid-cols-2 gap-2.5 text-[12px]">
+                      <div className="tactile-well p-3 grid grid-cols-2 gap-2.5 text-[12px]">
                         <div>
-                          <p className="text-[10.5px] text-[#6B7280]">Paket &amp; Durasi</p>
-                          <p className="font-semibold text-[#0F294A] mt-0.5">
+                          <p className="text-[10.5px] text-[var(--text-muted)]">Paket &amp; Durasi</p>
+                          <p className="font-semibold text-[var(--accent)] mt-0.5">
                             {tier.name} • {pkg?.durationMonths || dur.months} Bln
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10.5px] text-[#6B7280]">Progres Sesi</p>
-                          <p className="font-semibold text-[#111827] mt-0.5 tabular-nums">
+                          <p className="text-[10.5px] text-[var(--text-muted)]">Progres Sesi</p>
+                          <p className="font-semibold font-mono text-[var(--text-primary)] mt-0.5 tabular-nums">
                             {pkg ? `${completedCount} / ${pkg.totalSessions} Sesi` : '-'}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10.5px] text-[#6B7280]">Wali Murid</p>
-                          <p className="font-medium text-[#111827] mt-0.5 truncate">
+                          <p className="text-[10.5px] text-[var(--text-muted)]">Wali Murid</p>
+                          <p className="font-medium text-[var(--text-primary)] mt-0.5 truncate">
                             {s.user.guardianName || '-'}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10.5px] text-[#6B7280]">Promo / Voucher</p>
-                          <p className="font-semibold text-[#0F766E] mt-0.5 tabular-nums">
+                          <p className="text-[10.5px] text-[var(--text-muted)]">Promo / Voucher</p>
+                          <p className="font-semibold font-mono text-[var(--status-success)] mt-0.5 tabular-nums">
                             {voucherCount} Aktif
                           </p>
                         </div>
@@ -993,10 +1021,10 @@ export default function AdminDashboard() {
               </div>
 
               {/* Desktop Table */}
-              <div className="hidden md:block rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] w-full overflow-x-auto">
+              <div className="hidden md:block tactile-card w-full overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] border-b border-[#E5E1D8]">
+                    <tr className="bg-[var(--bg-track)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] border-b border-[var(--border-hairline)]">
                       <th className="py-3.5 px-5 whitespace-nowrap">Siswa &amp; ID</th>
                       <th className="py-3.5 px-4 whitespace-nowrap">Wali Murid</th>
                       <th className="py-3.5 px-4 whitespace-nowrap">Paket &amp; Durasi</th>
@@ -1005,7 +1033,7 @@ export default function AdminDashboard() {
                       <th className="py-3.5 px-5 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E1D8] text-[13px]">
+                  <tbody className="divide-y divide-[var(--border-hairline)] text-[13px]">
                     {filteredStudents.map((s) => {
                       const pkg = s.user.activePackage;
                       const tier = PACKAGE_TIERS[pkg?.tierCode] || PACKAGE_TIERS.GROW;
@@ -1022,35 +1050,35 @@ export default function AdminDashboard() {
                         <tr
                           key={s.studentId}
                           onContextMenu={(e) => handleStudentContextMenu(e, s)}
-                          className="hover:bg-[#F7F6F2]/70 transition"
+                          className="hover:bg-[var(--ghost-hover)] transition"
                         >
                           <td className="py-4 px-5">
-                            <p className="font-semibold text-[#111827] whitespace-nowrap">
+                            <p className="font-semibold text-[var(--text-primary)] whitespace-nowrap">
                               {s.user.name}
                             </p>
-                            <p className="text-[11.5px] text-[#6B7280] tabular-nums whitespace-nowrap">
+                            <p className="text-[11.5px] font-mono text-[var(--text-muted)] tabular-nums whitespace-nowrap">
                               {s.studentId} • {s.user.phone}
                             </p>
                           </td>
                           <td className="py-4 px-4">
-                            <p className="font-medium text-[#111827] whitespace-nowrap">
+                            <p className="font-medium text-[var(--text-primary)] whitespace-nowrap">
                               {s.user.guardianName}
                             </p>
-                            <p className="text-[11.5px] text-[#6B7280] tabular-nums whitespace-nowrap">
+                            <p className="text-[11.5px] font-mono text-[var(--text-muted)] tabular-nums whitespace-nowrap">
                               {s.user.guardianPhone}
                             </p>
                           </td>
                           <td className="py-4 px-4">
-                            <p className="font-semibold text-[#0F294A] whitespace-nowrap">
+                            <p className="font-semibold text-[var(--accent)] whitespace-nowrap">
                               Paket {tier.name} • {pkg?.durationMonths || dur.months} Bln
                             </p>
-                            <p className="text-[11.5px] text-[#6B7280] tabular-nums whitespace-nowrap">
+                            <p className="text-[11.5px] text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
                               {formatIDR(pkg?.pricePerMonth || tier.pricePerMonth)}/bln •{' '}
                               {pkg?.startDate || '-'} – {pkg?.endDate || '-'}
                             </p>
                           </td>
                           <td className="py-4 px-4">
-                            <p className="font-semibold text-[#111827] tabular-nums whitespace-nowrap">
+                            <p className="font-semibold font-mono text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                               {pkg
                                 ? `${
                                     s.schedules.length > 0
@@ -1059,13 +1087,13 @@ export default function AdminDashboard() {
                                   } / ${pkg.totalSessions} Sesi`
                                 : '-'}
                             </p>
-                            <p className="text-[11.5px] text-[#0F766E] font-medium tabular-nums whitespace-nowrap">
+                            <p className="text-[11.5px] text-[var(--status-success)] font-medium tabular-nums whitespace-nowrap">
                               {voucherCount} Voucher Aktif
                             </p>
                           </td>
                           <td className="py-4 px-4">
                             <span
-                              className={`block text-[11px] font-bold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
+                              className={`block text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap ${statusTextStyle(
                                 pkg?.status || 'aktif'
                               )}`}
                             >
@@ -1079,7 +1107,7 @@ export default function AdminDashboard() {
                               {billingLabel(pkg?.billingStatus)}
                             </span>
                             {dpLeft > 0 && (
-                              <p className="text-[11px] font-semibold text-[#B45309] mt-0.5 tabular-nums whitespace-nowrap">
+                              <p className="text-[11px] font-semibold text-[var(--status-warning)] mt-0.5 tabular-nums whitespace-nowrap">
                                 Sisa: {formatIDR(dpLeft)}
                               </p>
                             )}
@@ -1090,7 +1118,7 @@ export default function AdminDashboard() {
                               data-student-action-menu
                               onClick={(e) => handleStudentMenuButton(e, s)}
                               aria-label={`Menu aksi ${s.user.name}`}
-                              className="inline-flex w-9 h-9 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#0F294A] items-center justify-center cursor-pointer transition-colors"
+                              className="tactile-btn-secondary inline-flex w-9 h-9 !rounded-xl"
                             >
                               <Menu size={16} strokeWidth={1.7} />
                             </button>
@@ -1107,29 +1135,29 @@ export default function AdminDashboard() {
           {/* TAB 3: PAYMENTS LEDGER */}
           {tab === 'payments' && (
             <div className="space-y-4">
-              <div className="flex items-center gap-1 bg-[#EFECE6] p-1 rounded-xl overflow-x-auto no-scrollbar max-w-full sm:inline-flex">
-                {[
-                  { id: 'semua', label: 'Semua Transaksi' },
-                  {
-                    id: 'menunggu_verifikasi',
-                    label: `Verifikasi (${pendingPayments.length})`,
-                  },
-                  { id: 'dp_terbayar', label: 'DP / Parsial' },
-                  { id: 'lunas', label: 'Lunas' },
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setPaymentFilter(f.id)}
-                    className={`px-3.5 py-2 rounded-lg text-[12px] font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                      paymentFilter === f.id
-                        ? 'bg-[#0F294A] text-white'
-                        : 'text-[#4B5563] hover:text-[#111827]'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
+              <div className="overflow-x-auto no-scrollbar py-0.5">
+                <div role="tablist" aria-label="Filter transaksi" className="segmented-track w-max sm:w-auto">
+                  {[
+                    { id: 'semua', label: 'Semua Transaksi' },
+                    {
+                      id: 'menunggu_verifikasi',
+                      label: `Verifikasi (${pendingPayments.length})`,
+                    },
+                    { id: 'dp_terbayar', label: 'DP / Parsial' },
+                    { id: 'lunas', label: 'Lunas' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={paymentFilter === f.id}
+                      onClick={() => setPaymentFilter(f.id)}
+                      className="segmented-item text-[12px] whitespace-nowrap shrink-0"
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Mobile Payment Cards */}
@@ -1137,19 +1165,19 @@ export default function AdminDashboard() {
                 {displayedPayments.map(({ student, payment }) => (
                   <div
                     key={`m-${student.studentId}-${payment.id}`}
-                    className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 space-y-3"
+                    className="tactile-card p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-mono text-[11px] font-semibold text-[#6B7280]">
+                        <p className="font-mono text-[11px] font-semibold text-[var(--text-muted)]">
                           {payment.invoiceNo}
                         </p>
-                        <p className="text-[14.5px] font-bold text-[#111827] mt-0.5 truncate">
+                        <p className="text-[14.5px] font-semibold text-[var(--text-primary)] mt-0.5 truncate">
                           {student.user.name}
                         </p>
                       </div>
                       <span
-                        className={`text-[10.5px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ${statusTextStyle(
+                        className={`text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 ${statusTextStyle(
                           payment.status
                         )}`}
                       >
@@ -1157,21 +1185,21 @@ export default function AdminDashboard() {
                       </span>
                     </div>
 
-                    <div className="rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] p-3 flex items-center justify-between gap-2">
+                    <div className="tactile-well p-3 flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-[12px] font-semibold text-[#0F294A]">
+                        <p className="text-[12px] font-semibold text-[var(--accent)]">
                           {payment.packageTier} • {payment.durationMonths} Bulan
                         </p>
-                        <p className="text-[11px] text-[#6B7280]">
+                        <p className="text-[11px] text-[var(--text-secondary)]">
                           {payment.paidAtLabel} • {payment.method}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-[14px] font-bold text-[#111827] tabular-nums whitespace-nowrap">
+                        <p className="text-[14px] font-semibold font-mono text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                           {formatIDR(payment.amount)}
                         </p>
                         {payment.remainingBalance > 0 && (
-                          <p className="text-[11px] font-semibold text-[#B45309] tabular-nums whitespace-nowrap">
+                          <p className="text-[11px] font-semibold text-[var(--status-warning)] tabular-nums whitespace-nowrap">
                             Sisa: {formatIDR(payment.remainingBalance)}
                           </p>
                         )}
@@ -1189,7 +1217,7 @@ export default function AdminDashboard() {
                               payment.remainingBalance > 0 ? 'dp_terbayar' : 'lunas'
                             )
                           }
-                          className="h-8 px-3 rounded-lg bg-[#0F766E] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                          className="tactile-btn-primary h-8 px-3 text-[12px] whitespace-nowrap"
                         >
                           Verifikasi
                         </button>
@@ -1198,7 +1226,7 @@ export default function AdminDashboard() {
                         <button
                           type="button"
                           onClick={() => setPaymentModalStudent(student)}
-                          className="h-8 px-3 rounded-lg bg-[#0F294A] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                          className="tactile-btn-primary h-8 px-3 text-[12px] whitespace-nowrap"
                         >
                           Pelunasan
                         </button>
@@ -1206,7 +1234,7 @@ export default function AdminDashboard() {
                       <button
                         type="button"
                         onClick={() => setEditPaymentTarget({ student, payment })}
-                        className="h-8 px-3 rounded-lg bg-[#EFECE6] text-[#111827] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                        className="tactile-btn-secondary h-8 px-3 text-[12px] whitespace-nowrap"
                       >
                         Edit
                       </button>
@@ -1215,7 +1243,7 @@ export default function AdminDashboard() {
                         onClick={() =>
                           setDeleteTarget({ type: 'payment', student, payment })
                         }
-                        className="h-8 px-3 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] text-[#B91C1C] text-[12px] font-semibold cursor-pointer whitespace-nowrap ml-auto"
+                        className="tactile-btn-danger h-8 px-3 text-[12px] whitespace-nowrap ml-auto"
                       >
                         Hapus
                       </button>
@@ -1225,10 +1253,10 @@ export default function AdminDashboard() {
               </div>
 
               {/* Desktop Table */}
-              <div className="hidden md:block rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] w-full overflow-x-auto">
+              <div className="hidden md:block tactile-card w-full overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] border-b border-[#E5E1D8]">
+                    <tr className="bg-[var(--bg-track)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] border-b border-[var(--border-hairline)]">
                       <th className="py-3.5 px-6 whitespace-nowrap">Invoice &amp; Tanggal</th>
                       <th className="py-3.5 px-4 whitespace-nowrap">Siswa</th>
                       <th className="py-3.5 px-4 whitespace-nowrap">Paket &amp; Aksi</th>
@@ -1238,32 +1266,32 @@ export default function AdminDashboard() {
                       <th className="py-3.5 px-6 text-right whitespace-nowrap">Aksi Admin</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E1D8] text-[13px]">
+                  <tbody className="divide-y divide-[var(--border-hairline)] text-[13px]">
                     {displayedPayments.map(({ student, payment }) => (
-                      <tr key={`${student.studentId}-${payment.id}`} className="hover:bg-[#F7F6F2]/70">
+                      <tr key={`${student.studentId}-${payment.id}`} className="hover:bg-[var(--ghost-hover)] transition">
                         <td className="py-4 px-6">
-                          <p className="font-mono font-semibold text-[#111827] text-[12.5px] whitespace-nowrap">
+                          <p className="font-mono font-semibold text-[var(--text-primary)] text-[12.5px] whitespace-nowrap">
                             {payment.invoiceNo}
                           </p>
-                          <p className="text-[11.5px] text-[#6B7280] whitespace-nowrap">
+                          <p className="text-[11.5px] text-[var(--text-muted)] whitespace-nowrap">
                             {payment.paidAtLabel} • {payment.method}
                           </p>
                         </td>
-                        <td className="py-4 px-4 font-semibold text-[#111827] whitespace-nowrap">
+                        <td className="py-4 px-4 font-semibold text-[var(--text-primary)] whitespace-nowrap">
                           {student.user.name}
                         </td>
                         <td className="py-4 px-4">
-                          <p className="font-semibold text-[#0F294A] whitespace-nowrap">
+                          <p className="font-semibold text-[var(--accent)] whitespace-nowrap">
                             {payment.packageTier} • {payment.durationMonths} Bulan
                           </p>
-                          <p className="text-[11.5px] text-[#6B7280] capitalize whitespace-nowrap">
+                          <p className="text-[11.5px] text-[var(--text-muted)] capitalize whitespace-nowrap">
                             {String(payment.actionType || '').replace('_', ' ')}
                           </p>
                         </td>
-                        <td className="py-4 px-4 font-semibold text-[#111827] tabular-nums whitespace-nowrap">
+                        <td className="py-4 px-4 font-semibold font-mono text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                           {formatIDR(payment.amount)}
                         </td>
-                        <td className="py-4 px-4 font-semibold text-[#B45309] tabular-nums whitespace-nowrap">
+                        <td className="py-4 px-4 font-semibold font-mono text-[var(--status-warning)] tabular-nums whitespace-nowrap">
                           {payment.remainingBalance > 0 ? formatIDR(payment.remainingBalance) : '-'}
                         </td>
                         <td className="py-4 px-4">
@@ -1286,7 +1314,7 @@ export default function AdminDashboard() {
                                   payment.remainingBalance > 0 ? 'dp_terbayar' : 'lunas'
                                 )
                               }
-                              className="h-8 px-2.5 rounded-lg bg-[#0F766E] hover:bg-[#0D655E] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                              className="tactile-btn-primary h-8 px-2.5 text-[12px] whitespace-nowrap"
                             >
                               Verifikasi
                             </button>
@@ -1295,7 +1323,7 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => setPaymentModalStudent(student)}
-                              className="h-8 px-2.5 rounded-lg bg-[#0F294A] hover:bg-[#111827] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                              className="tactile-btn-primary h-8 px-2.5 text-[12px] whitespace-nowrap"
                             >
                               Pelunasan
                             </button>
@@ -1303,7 +1331,7 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => setEditPaymentTarget({ student, payment })}
-                            className="h-8 px-2.5 rounded-lg bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                            className="tactile-btn-secondary h-8 px-2.5 text-[12px] whitespace-nowrap"
                           >
                             Edit
                           </button>
@@ -1312,7 +1340,7 @@ export default function AdminDashboard() {
                             onClick={() =>
                               setDeleteTarget({ type: 'payment', student, payment })
                             }
-                            className="h-8 px-2.5 rounded-lg border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#FEE2E2]/50 text-[#B91C1C] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                            className="tactile-btn-danger h-8 px-2.5 text-[12px] whitespace-nowrap"
                           >
                             Hapus
                           </button>
@@ -1329,28 +1357,28 @@ export default function AdminDashboard() {
           {tab === 'schedules' && (
             <div className="space-y-5 lg:space-y-6">
               {pendingReschedules.length > 0 && (
-                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] border-l-4 border-l-[#B45309] p-4 sm:p-6 space-y-3">
-                  <h2 className="text-[15px] font-semibold text-[#111827]">
+                <section className="tactile-card border-l-[3px] !border-l-[var(--status-warning)] p-4 sm:p-6 space-y-3">
+                  <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                     Antrean Reschedule ({pendingReschedules.length})
                   </h2>
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
                     {pendingReschedules.map(({ student, schedule }) => (
                       <div
                         key={`q-${student.studentId}-${schedule.id}`}
-                        className="rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] p-4 flex items-center justify-between gap-3"
+                        className="tactile-well p-4 flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
-                          <p className="text-[13.5px] font-semibold text-[#111827]">
+                          <p className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                             {student.user.name} • {schedule.title}
                           </p>
-                          <p className="text-[12px] text-[#4B5563] mt-0.5 tabular-nums">
+                          <p className="text-[12px] text-[var(--text-secondary)] mt-0.5 tabular-nums">
                             Semula: {schedule.dateLabel} ({schedule.shortTime}) →{' '}
-                            <strong className="text-[#111827]">
+                            <strong className="text-[var(--text-primary)]">
                               {schedule.rescheduleInfo?.newDate} ({schedule.rescheduleInfo?.newSlot})
                             </strong>
                           </p>
                           {schedule.rescheduleInfo?.reason && (
-                            <p className="text-[11.5px] text-[#6B7280] mt-0.5">
+                            <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5">
                               Alasan: {schedule.rescheduleInfo.reason}
                             </p>
                           )}
@@ -1359,7 +1387,7 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => handleResolveReschedule(student, schedule, 'approve')}
-                            className="w-9 h-9 rounded-xl bg-[#0F766E] hover:bg-[#0D655E] text-white flex items-center justify-center cursor-pointer"
+                            className="tactile-btn-primary w-9 h-9 !rounded-xl"
                             aria-label="Setujui"
                           >
                             <CheckIcon size={16} />
@@ -1367,7 +1395,7 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => handleResolveReschedule(student, schedule, 'reject')}
-                            className="w-9 h-9 rounded-xl bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#111827] flex items-center justify-center cursor-pointer"
+                            className="tactile-btn-secondary w-9 h-9 !rounded-xl"
                             aria-label="Tolak"
                           >
                             <XIcon size={16} />
@@ -1380,7 +1408,7 @@ export default function AdminDashboard() {
               )}
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-                <span className="text-[13px] font-semibold text-[#4B5563] whitespace-nowrap">
+                <span className="text-[13px] font-semibold text-[var(--text-secondary)] whitespace-nowrap">
                   Pilih Siswa:
                 </span>
                 <div className="w-full sm:w-72">
@@ -1404,20 +1432,20 @@ export default function AdminDashboard() {
                       return (
                         <div
                           key={`m-${sch.id}`}
-                          className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 space-y-3"
+                          className="tactile-card p-4 space-y-3"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-[12px] font-semibold text-[#6B7280] tabular-nums">
+                              <p className="text-[12px] font-mono font-medium text-[var(--text-muted)] tabular-nums">
                                 {sch.dateLabel} • {sch.time}
                               </p>
-                              <p className="text-[14px] font-bold text-[#0F294A] mt-0.5">
+                              <p className="text-[14px] font-semibold text-[var(--text-primary)] mt-0.5">
                                 {sch.title}
                               </p>
-                              <p className="text-[12px] text-[#4B5563]">{sch.topic}</p>
+                              <p className="text-[12px] text-[var(--text-secondary)]">{sch.topic}</p>
                             </div>
                             <span
-                              className={`text-[10.5px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ${statusTextStyle(
+                              className={`text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 ${statusTextStyle(
                                 sch.status
                               )}`}
                             >
@@ -1430,7 +1458,7 @@ export default function AdminDashboard() {
                           </div>
 
                           {isOverdueUnmarked && (
-                            <p className="text-[11px] font-semibold text-[#B45309]">
+                            <p className="text-[11px] font-semibold text-[var(--status-warning)]">
                               Lewat tanggal • Belum ditandai selesai
                             </p>
                           )}
@@ -1438,10 +1466,10 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => handleToggleSchedule(activeStudent, sch)}
-                            className={`w-full h-9 px-3.5 rounded-xl text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                            className={`w-full h-9 px-3.5 text-[12px] whitespace-nowrap ${
                               sch.status === 'selesai'
-                                ? 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#4B5563]'
-                                : 'bg-[#0F766E] hover:bg-[#0D655E] text-white'
+                                ? 'tactile-btn-secondary'
+                                : 'tactile-btn-primary'
                             }`}
                           >
                             <CheckIcon size={14} />
@@ -1455,10 +1483,10 @@ export default function AdminDashboard() {
                   </div>
 
                   {/* Desktop Table */}
-                  <div className="hidden md:block rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] w-full overflow-x-auto">
+                  <div className="hidden md:block tactile-card w-full overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-[#F7F6F2] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] border-b border-[#E5E1D8]">
+                        <tr className="bg-[var(--bg-track)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] border-b border-[var(--border-hairline)]">
                           <th className="py-3.5 px-6 whitespace-nowrap">Tanggal &amp; Jam</th>
                           <th className="py-3.5 px-4 whitespace-nowrap">Materi Sesi</th>
                           <th className="py-3.5 px-4 whitespace-nowrap">Mentor &amp; Lokasi</th>
@@ -1468,31 +1496,31 @@ export default function AdminDashboard() {
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E5E1D8] text-[13px]">
+                      <tbody className="divide-y divide-[var(--border-hairline)] text-[13px]">
                         {activeStudent.schedules.map((sch) => {
                           const isOverdueUnmarked =
                             sch.status === 'terjadwal' &&
                             String(sch.dateKey || '') < getTodayDateKey();
                           return (
-                            <tr key={sch.id} className="hover:bg-[#F7F6F2]/70">
+                            <tr key={sch.id} className="hover:bg-[var(--ghost-hover)] transition">
                               <td className="py-3.5 px-6">
-                                <p className="font-semibold text-[#111827] whitespace-nowrap tabular-nums">
+                                <p className="font-semibold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                                   {sch.dateLabel}
                                 </p>
-                                <p className="text-[11.5px] text-[#6B7280] whitespace-nowrap tabular-nums">
+                                <p className="text-[11.5px] font-mono text-[var(--text-muted)] whitespace-nowrap tabular-nums">
                                   {sch.time}
                                 </p>
                                 {isOverdueUnmarked && (
-                                  <p className="text-[11px] font-semibold text-[#B45309] mt-0.5 whitespace-nowrap">
+                                  <p className="text-[11px] font-semibold text-[var(--status-warning)] mt-0.5 whitespace-nowrap">
                                     Lewat tanggal • Belum ditandai selesai
                                   </p>
                                 )}
                               </td>
                               <td className="py-3.5 px-4">
-                                <p className="font-semibold text-[#0F294A]">{sch.title}</p>
-                                <p className="text-[11.5px] text-[#6B7280]">{sch.topic}</p>
+                                <p className="font-semibold text-[var(--text-primary)]">{sch.title}</p>
+                                <p className="text-[11.5px] text-[var(--text-secondary)]">{sch.topic}</p>
                               </td>
-                              <td className="py-3.5 px-4 text-[#4B5563] whitespace-nowrap">
+                              <td className="py-3.5 px-4 text-[var(--text-secondary)] whitespace-nowrap">
                                 {sch.teacher} • {sch.location}
                               </td>
                               <td className="py-3.5 px-4">
@@ -1512,10 +1540,10 @@ export default function AdminDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => handleToggleSchedule(activeStudent, sch)}
-                                  className={`h-8 px-3.5 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition ${
+                                  className={`h-8 px-3.5 text-[12px] whitespace-nowrap ${
                                     sch.status === 'selesai'
-                                      ? 'bg-[#EFECE6] hover:bg-[#E5E1D8] text-[#4B5563]'
-                                      : 'bg-[#0F766E] hover:bg-[#0D655E] text-white'
+                                      ? 'tactile-btn-secondary'
+                                      : 'tactile-btn-primary'
                                   }`}
                                 >
                                   <CheckIcon size={14} />
@@ -1542,7 +1570,7 @@ export default function AdminDashboard() {
             <div className="space-y-5 lg:space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-                  <span className="text-[13px] font-semibold text-[#4B5563] whitespace-nowrap">
+                  <span className="text-[13px] font-semibold text-[var(--text-secondary)] whitespace-nowrap">
                     Siswa Aktif:
                   </span>
                   <div className="w-full sm:w-72">
@@ -1559,7 +1587,7 @@ export default function AdminDashboard() {
                   <button
                     type="button"
                     onClick={() => setTaskModalStudent(activeStudent)}
-                    className="h-10 px-4 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="tactile-btn-primary h-10 px-4 text-[12.5px] whitespace-nowrap"
                   >
                     <ClipboardPlus size={15} strokeWidth={1.6} />
                     <span>Tambah Tugas untuk {activeStudent.user.name}</span>
@@ -1570,8 +1598,8 @@ export default function AdminDashboard() {
               {activeStudent && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
                   {/* Modules Progress Column */}
-                  <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 sm:p-6 space-y-4">
-                    <h2 className="text-[15.5px] font-semibold text-[#111827]">
+                  <section className="tactile-card p-4 sm:p-6 space-y-4">
+                    <h2 className="text-[15.5px] font-semibold text-[var(--text-primary)]">
                       Progres Modul &amp; Roadmap ({activeStudent.modules.length})
                     </h2>
                     <div className="space-y-3">
@@ -1583,14 +1611,14 @@ export default function AdminDashboard() {
                         return (
                           <div
                             key={mod.id}
-                            className="p-3.5 sm:p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] space-y-3"
+                            className="tactile-well p-3.5 sm:p-4 space-y-3"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <p className="text-[13.5px] font-semibold text-[#111827]">
+                                <p className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                                   {mod.title}
                                 </p>
-                                <p className="text-[11.5px] text-[#6B7280]">{mod.category}</p>
+                                <p className="text-[11.5px] text-[var(--text-muted)]">{mod.category}</p>
                               </div>
                               <span
                                 className={`text-[10.5px] font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 ${statusTextStyle(
@@ -1635,13 +1663,13 @@ export default function AdminDashboard() {
                                     [mod.id]: { ...draft, progress: e.target.value },
                                   }))
                                 }
-                                className="w-16 h-9 px-2 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[12.5px] font-semibold text-center tabular-nums focus:outline-none focus:border-[#0F294A]"
+                                className="tactile-input w-16 h-9 px-2 text-[12.5px] font-mono font-semibold text-center tabular-nums"
                               />
-                              <span className="text-[12px] text-[#6B7280]">%</span>
+                              <span className="text-[12px] text-[var(--text-muted)]">%</span>
                               <button
                                 type="button"
                                 onClick={() => handleSaveModule(activeStudent, mod)}
-                                className="ml-auto h-9 px-3.5 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                                className="tactile-btn-primary ml-auto h-9 px-3.5 text-[12px] whitespace-nowrap"
                               >
                                 Simpan
                               </button>
@@ -1653,13 +1681,13 @@ export default function AdminDashboard() {
                   </section>
 
                   {/* Tasks & Grading Column */}
-                  <section className="rounded-2xl bg-[#FFFFFF] border border-[#E5E1D8] p-4 sm:p-6 space-y-4">
-                    <h2 className="text-[15.5px] font-semibold text-[#111827]">
+                  <section className="tactile-card p-4 sm:p-6 space-y-4">
+                    <h2 className="text-[15.5px] font-semibold text-[var(--text-primary)]">
                       Daftar Tugas &amp; Penilaian ({activeStudent.tasks.length})
                     </h2>
 
                     {activeStudent.tasks.length === 0 ? (
-                      <p className="text-[13px] text-[#6B7280] py-8 text-center bg-[#F7F6F2] rounded-xl border border-[#E5E1D8]">
+                      <p className="tactile-well text-[13px] text-[var(--text-muted)] py-8 text-center">
                         Belum ada tugas yang diberikan untuk {activeStudent.user.name}. Klik
                         &ldquo;Tambah Tugas&rdquo; di atas untuk memberi tugas.
                       </p>
@@ -1673,14 +1701,14 @@ export default function AdminDashboard() {
                           return (
                             <div
                               key={task.id}
-                              className="p-3.5 sm:p-4 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] space-y-3"
+                              className="tactile-well p-3.5 sm:p-4 space-y-3"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="text-[13.5px] font-semibold text-[#111827]">
+                                  <p className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                                     {task.title}
                                   </p>
-                                  <p className="text-[11.5px] text-[#6B7280]">
+                                  <p className="text-[11.5px] text-[var(--text-muted)]">
                                     {task.module} • {task.due}
                                   </p>
                                 </div>
@@ -1694,12 +1722,12 @@ export default function AdminDashboard() {
                               </div>
 
                               {task.submittedAnswer && (
-                                <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[12.5px] text-[#111827] space-y-2.5">
+                                <div className="tactile-card p-3 text-[12.5px] text-[var(--text-primary)] space-y-2.5">
                                   <div>
-                                    <p className="text-[10.5px] font-semibold text-[#6B7280] uppercase tracking-wider">
+                                    <p className="text-[10.5px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
                                       Jawaban Siswa:
                                     </p>
-                                    <p className="mt-1 text-[#4B5563]">{task.submittedAnswer}</p>
+                                    <p className="mt-1 text-[var(--text-secondary)]">{task.submittedAnswer}</p>
                                   </div>
 
                                   {task.attachmentData ? (
@@ -1714,7 +1742,7 @@ export default function AdminDashboard() {
                                               dataUrl: task.attachmentData,
                                             })
                                           }
-                                          className="block w-full rounded-xl overflow-hidden bg-[#F7F6F2] border border-[#E5E1D8] hover:opacity-95 transition cursor-zoom-in"
+                                          className="tactile-well block w-full overflow-hidden hover:opacity-95 transition cursor-zoom-in"
                                         >
                                           <img
                                             src={task.attachmentData}
@@ -1722,7 +1750,7 @@ export default function AdminDashboard() {
                                             className="w-full max-h-60 object-contain mx-auto"
                                           />
                                         </button>
-                                        <div className="flex items-center justify-between text-[11.5px] text-[#6B7280]">
+                                        <div className="flex items-center justify-between text-[11.5px] text-[var(--text-muted)]">
                                           <span className="truncate">{task.fileName}</span>
                                           <div className="flex items-center gap-3 shrink-0">
                                             <button
@@ -1734,14 +1762,14 @@ export default function AdminDashboard() {
                                                   dataUrl: task.attachmentData,
                                                 })
                                               }
-                                              className="font-semibold text-[#1D4ED8] hover:underline cursor-pointer whitespace-nowrap"
+                                              className="font-semibold text-[var(--accent)] hover:underline cursor-pointer whitespace-nowrap"
                                             >
                                               Perbesar Foto
                                             </button>
                                             <a
                                               href={task.attachmentData}
                                               download={task.fileName || 'jawaban-siswa.jpg'}
-                                              className="font-semibold text-[#0F294A] hover:underline whitespace-nowrap"
+                                              className="font-semibold text-[var(--text-primary)] hover:underline whitespace-nowrap"
                                             >
                                               Unduh
                                             </a>
@@ -1749,8 +1777,8 @@ export default function AdminDashboard() {
                                         </div>
                                       </div>
                                     ) : (
-                                      <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F6F2] border border-[#E5E1D8] px-3 py-2">
-                                        <span className="text-[12px] font-semibold text-[#111827] truncate">
+                                      <div className="tactile-well flex items-center justify-between gap-2 px-3 py-2">
+                                        <span className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
                                           {task.fileName || 'Lampiran Dokumen PDF'}
                                         </span>
                                         <div className="flex items-center gap-3 shrink-0">
@@ -1759,14 +1787,14 @@ export default function AdminDashboard() {
                                             onClick={() =>
                                               openAttachmentInNewTab(task.attachmentData)
                                             }
-                                            className="text-[12px] font-semibold text-[#1D4ED8] hover:underline cursor-pointer whitespace-nowrap"
+                                            className="text-[12px] font-semibold text-[var(--accent)] hover:underline cursor-pointer whitespace-nowrap"
                                           >
                                             Buka PDF
                                           </button>
                                           <a
                                             href={task.attachmentData}
                                             download={task.fileName || 'lampiran.pdf'}
-                                            className="text-[12px] font-semibold text-[#0F294A] hover:underline whitespace-nowrap"
+                                            className="text-[12px] font-semibold text-[var(--text-primary)] hover:underline whitespace-nowrap"
                                           >
                                             Unduh
                                           </a>
@@ -1775,7 +1803,7 @@ export default function AdminDashboard() {
                                     )
                                   ) : (
                                     task.fileName && (
-                                      <p className="text-[11px] text-[#B45309] bg-[#FEF3C7]/40 border border-[#E5E1D8] px-2.5 py-1.5 rounded-lg">
+                                      <p className="text-[11px] text-[var(--status-warning)] bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-2.5 py-1.5 rounded-lg">
                                         Media foto tidak tersimpan pada kiriman lama ({task.fileName}).
                                         Unggah ulang tugas baru untuk melihat foto di sini.
                                       </p>
@@ -1797,7 +1825,7 @@ export default function AdminDashboard() {
                                     }))
                                   }
                                   placeholder="Nilai"
-                                  className="w-16 h-9 px-2 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[12.5px] font-semibold text-center tabular-nums focus:outline-none focus:border-[#0F294A]"
+                                  className="tactile-input w-16 h-9 px-2 text-[12.5px] font-mono font-semibold text-center tabular-nums"
                                 />
                                 <input
                                   type="text"
@@ -1809,12 +1837,12 @@ export default function AdminDashboard() {
                                     }))
                                   }
                                   placeholder="Feedback singkat untuk siswa..."
-                                  className="flex-1 min-w-[140px] h-9 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[12.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F294A]"
+                                  className="tactile-input flex-1 min-w-[140px] h-9 px-3 text-[12.5px]"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => handleSaveGrade(activeStudent, task)}
-                                  className="h-9 px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#0D655E] text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
+                                  className="tactile-btn-primary h-9 px-3.5 text-[12px] whitespace-nowrap"
                                 >
                                   Simpan Nilai
                                 </button>
@@ -1834,7 +1862,7 @@ export default function AdminDashboard() {
         {/* Mobile Bottom Navigation (hidden on lg+) */}
         <nav
           aria-label="Navigasi Admin Mobile"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 min-h-16 pb-[env(safe-area-inset-bottom)] bg-[#FFFFFF] border-t border-[#E5E1D8] px-1 flex items-center justify-around"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 min-h-16 pb-[env(safe-area-inset-bottom)] bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] px-1 flex items-center justify-around"
         >
           {navItems.map((item) => {
             const { Icon } = item;
@@ -1846,22 +1874,22 @@ export default function AdminDashboard() {
                 onClick={() => setTab(item.id)}
                 className="relative flex flex-col items-center justify-center flex-1 py-2 select-none transition-colors duration-150 cursor-pointer"
               >
-                {active && <span className="absolute top-0 w-7 h-0.5 bg-[#0F294A]" />}
+                {active && <span className="absolute top-0 w-7 h-0.5 rounded-full bg-[var(--accent)]" />}
                 <span className="relative inline-flex items-center justify-center">
                   <Icon
                     size={20}
                     active={active}
-                    className={active ? 'text-[#0F294A]' : 'text-[#6B7280]'}
+                    className={active ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'}
                   />
                   {item.count > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#B91C1C] text-white text-[9.5px] font-bold leading-none flex items-center justify-center ring-2 ring-white tabular-nums">
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[var(--status-danger)] text-white text-[9.5px] font-bold leading-none flex items-center justify-center ring-2 ring-[var(--bg-surface)] tabular-nums">
                       {item.count > 9 ? '9+' : item.count}
                     </span>
                   )}
                 </span>
                 <span
-                  className={`mt-1 text-[10.5px] font-semibold whitespace-nowrap ${
-                    active ? 'text-[#0F294A]' : 'text-[#6B7280]'
+                  className={`mt-1 text-[10.5px] whitespace-nowrap ${
+                    active ? 'font-semibold text-[var(--accent)]' : 'font-medium text-[var(--text-secondary)]'
                   }`}
                 >
                   {item.shortLabel}
@@ -1876,31 +1904,38 @@ export default function AdminDashboard() {
       {mobileAccountOpen && (
         <div
           onClick={() => setMobileAccountOpen(false)}
-          className="lg:hidden fixed inset-0 z-50 flex items-end justify-center bg-black/50"
+          className="lg:hidden fixed inset-0 z-50 flex items-end justify-center bg-black/55"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full bg-[#F7F6F2] border-t border-[#E5E1D8] rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4"
+            className="tactile-panel w-full !rounded-t-2xl !rounded-b-none border-b-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4"
           >
             <div className="flex items-center justify-between">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   Sesi Admin Aktif
                 </p>
-                <p className="text-[14px] font-semibold text-[#111827] truncate mt-0.5">
+                <p className="text-[14px] font-semibold text-[var(--text-primary)] truncate mt-0.5">
                   {firebaseUser?.email}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileAccountOpen(false)}
-                className="w-9 h-9 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] flex items-center justify-center text-[#4B5563]"
+                className="tactile-btn-secondary w-9 h-9"
               >
                 <XIcon size={16} />
               </button>
             </div>
 
             <div className="space-y-2">
+              <div className="tactile-card h-11 px-4 flex items-center justify-between gap-3">
+                <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                  Tema Tampilan
+                </span>
+                <ThemeSelector />
+              </div>
+
               {pushSupported && (
                 <>
                   <button
@@ -1909,19 +1944,19 @@ export default function AdminDashboard() {
                     onClick={() =>
                       pushEnabled ? disablePushNotifications() : enablePushNotifications()
                     }
-                    className="w-full h-11 px-4 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] font-semibold text-[#111827] flex items-center justify-between cursor-pointer"
+                    className="tactile-card w-full h-11 px-4 text-[13px] font-semibold text-[var(--text-primary)] flex items-center justify-between cursor-pointer hover:bg-[var(--ghost-hover)]"
                   >
                     <span className="flex items-center gap-2">
                       <BellIcon
                         size={16}
                         active={pushEnabled}
-                        className={pushEnabled ? 'text-[#0F766E]' : 'text-[#0F294A]'}
+                        className={pushEnabled ? 'text-[var(--status-success)]' : 'text-[var(--accent)]'}
                       />
                       <span>Notifikasi Push Admin</span>
                     </span>
                     <span
                       className={`text-[11.5px] font-semibold ${
-                        pushEnabled ? 'text-[#0F766E]' : 'text-[#6B7280]'
+                        pushEnabled ? 'text-[var(--status-success)]' : 'text-[var(--text-muted)]'
                       }`}
                     >
                       {pushEnabled ? 'Aktif' : 'Nonaktif'}
@@ -1934,7 +1969,7 @@ export default function AdminDashboard() {
                         setMobileAccountOpen(false);
                         sendTestPushNotification();
                       }}
-                      className="w-full h-10 px-4 rounded-xl bg-[#EFECE6] text-[#1D4ED8] text-[12.5px] font-semibold cursor-pointer"
+                      className="tactile-btn-secondary w-full h-10 px-4 text-[var(--accent)] text-[12.5px]"
                     >
                       Kirim Tes Notifikasi ke Perangkat Ini
                     </button>
@@ -1944,7 +1979,7 @@ export default function AdminDashboard() {
               <Link
                 to="/"
                 onClick={() => setMobileAccountOpen(false)}
-                className="w-full h-11 px-4 rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] text-[13px] font-semibold text-[#111827] flex items-center justify-between"
+                className="tactile-card w-full h-11 px-4 text-[13px] font-semibold text-[var(--text-primary)] flex items-center justify-between hover:bg-[var(--ghost-hover)]"
               >
                 <span>Buka Portal Siswa</span>
                 <ExternalLink size={15} strokeWidth={1.6} />
@@ -1955,7 +1990,7 @@ export default function AdminDashboard() {
                   setMobileAccountOpen(false);
                   logout();
                 }}
-                className="w-full h-11 px-4 rounded-xl bg-[#B91C1C] text-white text-[13px] font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                className="tactile-btn-danger w-full h-11 px-4 text-[13px]"
               >
                 <LogOut size={15} strokeWidth={1.6} />
                 <span>Keluar Admin</span>
@@ -2043,10 +2078,10 @@ export default function AdminDashboard() {
           data-student-action-menu
           role="menu"
           style={{ left: `${studentMenu.x}px`, top: `${studentMenu.y}px` }}
-          className="fixed z-50 w-[232px] rounded-xl bg-[#FFFFFF] border border-[#E5E1D8] shadow-lg py-1.5"
+          className="tactile-panel fixed z-50 w-[232px] py-1.5"
         >
-          <div className="px-3 py-1.5 border-b border-[#E5E1D8]">
-            <p className="text-[11px] font-semibold text-[#6B7280] truncate">
+          <div className="px-3 py-1.5 border-b border-[var(--border-hairline)]">
+            <p className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
               {studentMenu.student.user.name}
             </p>
           </div>
@@ -2058,9 +2093,9 @@ export default function AdminDashboard() {
               setPackageModalStudent(studentMenu.student);
               setStudentMenu(null);
             }}
-            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#111827] hover:bg-[#F7F6F2] flex items-center gap-2.5 cursor-pointer"
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--ghost-hover)] flex items-center gap-2.5 cursor-pointer"
           >
-            <Settings2 size={14} strokeWidth={1.7} className="text-[#0F294A] shrink-0" />
+            <Settings2 size={14} strokeWidth={1.7} className="text-[var(--accent)] shrink-0" />
             <span>Kelola Paket &amp; Durasi</span>
           </button>
 
@@ -2071,9 +2106,9 @@ export default function AdminDashboard() {
               setPaymentModalStudent(studentMenu.student);
               setStudentMenu(null);
             }}
-            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#111827] hover:bg-[#F7F6F2] flex items-center gap-2.5 cursor-pointer"
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--ghost-hover)] flex items-center gap-2.5 cursor-pointer"
           >
-            <CreditCardIcon size={14} className="text-[#0F294A] shrink-0" />
+            <CreditCardIcon size={14} className="text-[var(--accent)] shrink-0" />
             <span>Catat Pembayaran</span>
           </button>
 
@@ -2084,9 +2119,9 @@ export default function AdminDashboard() {
               setVoucherModalStudent(studentMenu.student);
               setStudentMenu(null);
             }}
-            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#111827] hover:bg-[#F7F6F2] flex items-center gap-2.5 cursor-pointer"
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--ghost-hover)] flex items-center gap-2.5 cursor-pointer"
           >
-            <Ticket size={14} strokeWidth={1.7} className="text-[#0F766E] shrink-0" />
+            <Ticket size={14} strokeWidth={1.7} className="text-[var(--status-success)] shrink-0" />
             <span>
               Promo &amp; Voucher (
               {Array.isArray(studentMenu.student.user?.vouchers)
@@ -2103,9 +2138,9 @@ export default function AdminDashboard() {
               setEditStudentTarget(studentMenu.student);
               setStudentMenu(null);
             }}
-            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#111827] hover:bg-[#F7F6F2] flex items-center gap-2.5 cursor-pointer"
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--ghost-hover)] flex items-center gap-2.5 cursor-pointer"
           >
-            <Pencil size={14} strokeWidth={1.7} className="text-[#4B5563] shrink-0" />
+            <Pencil size={14} strokeWidth={1.7} className="text-[var(--text-secondary)] shrink-0" />
             <span>Edit Biodata Akun</span>
           </button>
 
@@ -2117,13 +2152,13 @@ export default function AdminDashboard() {
               setTab('academics');
               setStudentMenu(null);
             }}
-            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#111827] hover:bg-[#F7F6F2] flex items-center gap-2.5 cursor-pointer"
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--ghost-hover)] flex items-center gap-2.5 cursor-pointer"
           >
-            <BookOpenIcon size={14} className="text-[#4B5563] shrink-0" />
+            <BookOpenIcon size={14} className="text-[var(--text-secondary)] shrink-0" />
             <span>Modul &amp; Tugas</span>
           </button>
 
-          <div className="my-1 border-t border-[#E5E1D8]" />
+          <div className="my-1 border-t border-[var(--border-hairline)]" />
 
           <button
             type="button"
@@ -2132,7 +2167,7 @@ export default function AdminDashboard() {
               setDeleteTarget({ type: 'student', student: studentMenu.student });
               setStudentMenu(null);
             }}
-            className="w-full px-3 py-2 text-left text-[12.5px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2]/40 flex items-center gap-2.5 cursor-pointer"
+            className="w-full px-3 py-2 text-left text-[12.5px] font-semibold text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] flex items-center gap-2.5 cursor-pointer"
           >
             <Trash2 size={14} strokeWidth={1.7} className="shrink-0" />
             <span>Hapus Akun Siswa</span>
@@ -2147,34 +2182,34 @@ export default function AdminDashboard() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#FFFFFF] border border-[#E5E1D8] rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden"
+            className="tactile-panel max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden"
           >
-            <div className="px-4 sm:px-6 py-4 border-b border-[#E5E1D8] flex items-center justify-between gap-3">
+            <div className="px-4 sm:px-6 py-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-[15px] sm:text-[16px] font-semibold text-[#111827] truncate">
+                <h3 className="text-[15px] sm:text-[16px] font-semibold text-[var(--text-primary)] truncate">
                   {lightboxMedia.title}
                 </h3>
-                <p className="text-[12px] text-[#6B7280] truncate">{lightboxMedia.fileName}</p>
+                <p className="text-[12px] text-[var(--text-muted)] truncate">{lightboxMedia.fileName}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <a
                   href={lightboxMedia.dataUrl}
                   download={lightboxMedia.fileName}
-                  className="h-9 px-3 sm:px-3.5 rounded-xl bg-[#0F294A] hover:bg-[#111827] text-white text-[12px] sm:text-[12.5px] font-semibold flex items-center whitespace-nowrap"
+                  className="tactile-btn-primary h-9 px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] whitespace-nowrap"
                 >
                   Unduh
                 </a>
                 <button
                   type="button"
                   onClick={() => setLightboxMedia(null)}
-                  className="w-9 h-9 rounded-xl border border-[#E5E1D8] bg-[#FFFFFF] hover:bg-[#EFECE6] flex items-center justify-center text-[#111827] cursor-pointer"
+                  className="tactile-btn-secondary w-9 h-9"
                   aria-label="Tutup pratinjau"
                 >
                   <XIcon size={16} />
                 </button>
               </div>
             </div>
-            <div className="p-3 sm:p-4 bg-[#111827] flex-1 overflow-auto flex items-center justify-center">
+            <div className="p-3 sm:p-4 bg-[#09090b] flex-1 overflow-auto flex items-center justify-center">
               <img
                 src={lightboxMedia.dataUrl}
                 alt={lightboxMedia.fileName}

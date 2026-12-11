@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Phone, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
+import logoWhite from '../assets/kavio_academy_logo_white.png';
 import { useApp } from '../context/AppContext';
 import BottomSheet from '../components/ui/BottomSheet';
+import ThemeSelector from '../components/ui/ThemeSelector';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { LockIcon } from '../components/icons';
 
 export default function Login() {
-  const { login, user, showToast } = useApp();
+  const { login, user, showToast, resolvedTheme } = useApp();
   const navigate = useNavigate();
 
   const [selectedRole, setSelectedRole] = useState('siswa');
@@ -22,7 +24,7 @@ export default function Login() {
     e.preventDefault();
     if (isSubmitting) return;
     if (!identifier.trim() || !password) {
-      showToast('Masukkan nomor telepon dan kata sandi terlebih dahulu.', 'info');
+      showToast('Masukkan nomor telepon dan kata sandi terlebih dahulu.', 'warning');
       return;
     }
     setIsSubmitting(true);
@@ -38,21 +40,24 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col justify-between px-6 py-8 bg-[#F7F6F2]">
+    <div className="min-h-[100dvh] flex flex-col justify-between px-6 py-8 bg-[var(--bg-app)]">
       <div className="space-y-6">
-        <div className="pt-4 space-y-2">
-          <img
-            src={logoNavy}
-            alt="KAVIO Academy"
-            className="h-10 w-auto object-contain"
-          />
-          <p className="text-[14px] font-medium text-[#4B5563] leading-5">
-            Belajar bahasa Inggris jadi masuk akal.
-          </p>
+        <div className="pt-2 flex items-start justify-between gap-3">
+          <div className="space-y-2 min-w-0">
+            <img
+              src={resolvedTheme === 'dark' ? logoWhite : logoNavy}
+              alt="KAVIO Academy"
+              className="h-9 w-auto object-contain"
+            />
+            <p className="text-[13.5px] font-medium text-[var(--text-secondary)] leading-5">
+              Belajar bahasa Inggris jadi masuk akal.
+            </p>
+          </div>
+          <ThemeSelector className="shrink-0" />
         </div>
 
         {/* Role Switcher */}
-        <div className="bg-[#EFECE6] p-1 rounded-xl grid grid-cols-2 gap-1">
+        <div role="tablist" aria-label="Pilih peran" className="segmented-track w-full grid grid-cols-2">
           {[
             { id: 'siswa', label: 'Siswa' },
             { id: 'wali', label: 'Wali Murid' },
@@ -62,12 +67,10 @@ export default function Login() {
               <button
                 key={item.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setSelectedRole(item.id)}
-                className={`h-10 px-3 rounded-lg text-[13px] font-semibold transition-colors duration-150 whitespace-nowrap cursor-pointer ${
-                  active
-                    ? 'bg-[#0F294A] text-white'
-                    : 'text-[#4B5563] hover:text-[#111827]'
-                }`}
+                className="segmented-item w-full !h-9 whitespace-nowrap"
               >
                 {item.label}
               </button>
@@ -76,21 +79,18 @@ export default function Login() {
         </div>
 
         {/* Login Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 bg-white p-6 rounded-2xl border border-[#E5E1D8]"
-        >
+        <form onSubmit={handleSubmit} className="tactile-card p-6 space-y-4">
           <div className="space-y-2">
             <label
               htmlFor="login-id"
-              className="block text-[12px] font-semibold text-[#111827] leading-4"
+              className="block text-[12px] font-semibold text-[var(--text-primary)] leading-4"
             >
               Nomor Telepon / Email
             </label>
             <div className="relative">
               <Phone
                 size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               />
               <input
                 id="login-id"
@@ -98,7 +98,7 @@ export default function Login() {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="08xxxxxxxxxx"
-                className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#EFECE6] text-[14px] text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0F294A]/20 transition-colors"
+                className="tactile-input h-11 pl-10 pr-4 text-[14px]"
               />
             </div>
           </div>
@@ -107,14 +107,14 @@ export default function Login() {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="login-password"
-                className="block text-[12px] font-semibold text-[#111827] leading-4"
+                className="block text-[12px] font-semibold text-[var(--text-primary)] leading-4"
               >
                 Kata Sandi
               </label>
               <button
                 type="button"
                 onClick={() => setForgotOpen(true)}
-                className="text-[12px] font-semibold text-[#1D4ED8] hover:underline whitespace-nowrap cursor-pointer"
+                className="text-[12px] font-medium text-[var(--accent)] hover:underline whitespace-nowrap cursor-pointer"
               >
                 Lupa kata sandi?
               </button>
@@ -122,7 +122,7 @@ export default function Login() {
             <div className="relative">
               <LockIcon
                 size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               />
               <input
                 id="login-password"
@@ -130,13 +130,13 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan kata sandi"
-                className="w-full h-11 pl-10 pr-11 rounded-xl bg-[#EFECE6] text-[14px] text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0F294A]/20 transition-colors"
+                className="tactile-input h-11 pl-10 pr-11 text-[14px]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
                 aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-[#6B7280] hover:text-[#111827] cursor-pointer"
+                className="tactile-btn-ghost absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full"
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -146,7 +146,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-12 bg-[#0F294A] hover:bg-[#111827] active:scale-[0.98] disabled:opacity-50 text-white rounded-xl font-semibold text-[14px] flex items-center justify-center gap-2 transition-all duration-150 whitespace-nowrap cursor-pointer"
+            className="tactile-btn-primary w-full h-11 text-[14px] whitespace-nowrap"
           >
             <span>{isSubmitting ? 'Memproses...' : 'Masuk'}</span>
             <ArrowRight size={16} />
@@ -155,13 +155,13 @@ export default function Login() {
       </div>
 
       <div className="pt-6 text-center">
-        <p className="text-[12px] text-[#4B5563]">
+        <p className="text-[12px] text-[var(--text-secondary)]">
           Belum punya akun?{' '}
           <a
             href={`https://wa.me/${user.adminWhatsApp}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-bold text-[#0F294A] hover:underline"
+            className="font-semibold text-[var(--accent)] hover:underline"
           >
             Hubungi Admin
           </a>
@@ -175,14 +175,14 @@ export default function Login() {
         subtitle="Bantuan Akun KAVIO Academy"
       >
         <div className="space-y-4">
-          <p className="text-[13px] text-[#4B5563] leading-5">
+          <p className="text-[13px] text-[var(--text-secondary)] leading-5">
             Untuk menjaga keamanan data siswa dan wali murid, pengaturan ulang kata sandi dilakukan secara terverifikasi melalui Admin KAVIO Academy.
           </p>
           <a
             href={`https://wa.me/${user.adminWhatsApp}?text=Halo%20Admin%20KAVIO%2C%20saya%20ingin%20reset%20kata%20sandi%20akun%20${user.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full h-12 bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold text-[13.5px] rounded-xl flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+            className="tactile-btn-primary w-full h-11 text-[13.5px] whitespace-nowrap"
           >
             <WhatsAppIcon size={18} />
             <span>Chat Admin via WhatsApp</span>

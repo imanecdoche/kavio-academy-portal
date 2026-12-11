@@ -35,7 +35,7 @@ export default function AppShell({ children }) {
 
   if (isAdminRoute) {
     return (
-      <div className="min-h-screen w-full bg-[#F7F6F2] text-[#111827]">
+      <div className="min-h-screen w-full bg-[var(--bg-app)] text-[var(--text-primary)]">
         <Toast />
         {children}
       </div>
@@ -53,8 +53,8 @@ export default function AppShell({ children }) {
       : 'Tarik untuk menyegarkan';
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#F7F6F2] flex justify-center">
-      <div className="relative w-full h-[100dvh] sm:max-w-[430px] bg-[#F7F6F2] sm:border-x sm:border-[#E5E1D8] flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] sm:pt-0">
+    <div className="min-h-[100dvh] w-full bg-[var(--bg-app)] flex justify-center">
+      <div className="relative w-full h-[100dvh] sm:max-w-[430px] bg-[var(--bg-app)] sm:border-x sm:border-[var(--border-hairline)] flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] sm:pt-0">
         <Toast />
 
         <div
@@ -62,7 +62,7 @@ export default function AppShell({ children }) {
           className="flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain no-scrollbar"
         >
           <div className={isAuthenticated ? 'min-h-full pb-24' : 'min-h-full'}>
-            {/* Custom Editorial Pull-to-Refresh Tray */}
+            {/* Custom Pull-to-Refresh Tray */}
             {isAuthenticated && (
               <div
                 aria-live="polite"
@@ -70,10 +70,10 @@ export default function AppShell({ children }) {
                   height: `${pullDistance}px`,
                   transition: isDragging
                     ? 'none'
-                    : 'height 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    : 'height 180ms cubic-bezier(0.2, 0, 0, 1)',
                 }}
-                className={`w-full overflow-hidden bg-[#EFECE6] flex items-center justify-center ${
-                  ptrActive ? 'border-b border-[#E5E1D8]' : ''
+                className={`w-full overflow-hidden bg-[var(--bg-track)] flex items-center justify-center ${
+                  ptrActive ? 'border-b border-[var(--border-hairline)] shadow-[var(--shadow-recessed)]' : ''
                 }`}
               >
                 <div
@@ -81,7 +81,7 @@ export default function AppShell({ children }) {
                   className="flex items-center gap-2 px-4 py-1"
                 >
                   {status === 'done' ? (
-                    <CheckIcon size={16} className="text-[#0F766E] shrink-0" />
+                    <CheckIcon size={16} className="text-[var(--status-success)] shrink-0" />
                   ) : (
                     <svg
                       width="20"
@@ -97,7 +97,7 @@ export default function AppShell({ children }) {
                         cy="10"
                         r="8"
                         fill="none"
-                        stroke="rgba(15, 41, 74, 0.16)"
+                        stroke="var(--border-elevated)"
                         strokeWidth="2"
                       />
                       <circle
@@ -105,7 +105,7 @@ export default function AppShell({ children }) {
                         cy="10"
                         r="8"
                         fill="none"
-                        stroke={status === 'ready' || status === 'refreshing' ? '#0F766E' : '#0F294A'}
+                        stroke={status === 'ready' || status === 'refreshing' ? 'var(--accent)' : 'var(--text-secondary)'}
                         strokeWidth="2"
                         strokeLinecap="round"
                         strokeDasharray={PTR_RING_CIRCUMFERENCE}
@@ -118,12 +118,12 @@ export default function AppShell({ children }) {
                     </svg>
                   )}
                   <span
-                    className={`text-[12px] font-semibold whitespace-nowrap ${
+                    className={`text-[12px] font-medium whitespace-nowrap ${
                       status === 'done'
-                        ? 'text-[#0F766E]'
+                        ? 'text-[var(--status-success)]'
                         : status === 'ready'
-                        ? 'text-[#0F294A]'
-                        : 'text-[#4B5563]'
+                        ? 'text-[var(--accent)]'
+                        : 'text-[var(--text-secondary)]'
                     }`}
                   >
                     {ptrLabel}
