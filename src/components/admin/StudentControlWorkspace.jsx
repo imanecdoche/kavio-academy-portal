@@ -18,6 +18,7 @@ import {
   CalendarClock,
 } from 'lucide-react';
 import CustomSelect from '../ui/CustomSelect';
+import CurrencyInput from '../ui/CurrencyInput';
 import OfficialDocumentModal from '../documents/OfficialDocumentModal';
 import { CheckIcon, XIcon } from '../icons';
 import {
@@ -689,12 +690,10 @@ export default function StudentControlWorkspace({
                 <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
                   Investasi Bulanan (Rp — Bisa Override)
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1000"
+                <CurrencyInput
                   value={pkgForm.pricePerMonth}
-                  onChange={(e) => setPkgForm((p) => ({ ...p, pricePerMonth: e.target.value }))}
+                  onChange={(val) => setPkgForm((p) => ({ ...p, pricePerMonth: val }))}
+                  placeholder="200.000"
                   className="tactile-input h-10 px-3 text-[13.5px] font-mono font-semibold tabular-nums"
                 />
               </div>
@@ -767,15 +766,24 @@ export default function StudentControlWorkspace({
                       ? 'Nilai Potongan (Rp)'
                       : 'Nilai Diskon'}
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max={pkgForm.discountType === 'percent' ? '100' : undefined}
-                    disabled={pkgForm.discountType === 'none'}
-                    value={pkgForm.discountValue}
-                    onChange={(e) => setPkgForm((p) => ({ ...p, discountValue: e.target.value }))}
-                    className="tactile-input h-10 px-3 text-[13.5px] font-mono font-semibold tabular-nums disabled:opacity-45"
-                  />
+                  {pkgForm.discountType === 'amount' ? (
+                    <CurrencyInput
+                      value={pkgForm.discountValue}
+                      onChange={(val) => setPkgForm((p) => ({ ...p, discountValue: val }))}
+                      placeholder="50.000"
+                      className="tactile-input h-10 px-3 text-[13.5px] font-mono font-semibold tabular-nums"
+                    />
+                  ) : (
+                    <input
+                      type="number"
+                      min="0"
+                      max={pkgForm.discountType === 'percent' ? '100' : undefined}
+                      disabled={pkgForm.discountType === 'none'}
+                      value={pkgForm.discountValue}
+                      onChange={(e) => setPkgForm((p) => ({ ...p, discountValue: e.target.value }))}
+                      className="tactile-input h-10 px-3 text-[13.5px] font-mono font-semibold tabular-nums disabled:opacity-45"
+                    />
+                  )}
                 </div>
 
                 <div>
@@ -1121,13 +1129,11 @@ export default function StudentControlWorkspace({
               <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
                 Nominal Diterima (Rp)
               </label>
-              <input
-                type="number"
-                min="1"
+              <CurrencyInput
                 required
                 value={payForm.amount}
-                onChange={(e) => setPayForm((p) => ({ ...p, amount: e.target.value }))}
-                placeholder="Contoh: 200000"
+                onChange={(val) => setPayForm((p) => ({ ...p, amount: val }))}
+                placeholder="200.000"
                 className="tactile-input h-11 px-3.5 text-[16px] font-mono font-semibold text-[var(--accent)] tabular-nums"
               />
             </div>
@@ -1400,13 +1406,22 @@ export default function StudentControlWorkspace({
                       ? 'Nominal Potongan (Rp)'
                       : 'Jumlah Sesi Gratis'}
                   </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={customVoucher.value}
-                    onChange={(e) => setCustomVoucher((p) => ({ ...p, value: e.target.value }))}
-                    className="tactile-input h-9 px-3 font-mono text-[13px] font-semibold tabular-nums"
-                  />
+                  {customVoucher.type === 'discount_amount' ? (
+                    <CurrencyInput
+                      value={customVoucher.value}
+                      onChange={(val) => setCustomVoucher((p) => ({ ...p, value: val }))}
+                      placeholder="50.000"
+                      className="tactile-input h-9 px-3 font-mono text-[13px] font-semibold tabular-nums"
+                    />
+                  ) : (
+                    <input
+                      type="number"
+                      min="1"
+                      value={customVoucher.value}
+                      onChange={(e) => setCustomVoucher((p) => ({ ...p, value: e.target.value }))}
+                      className="tactile-input h-9 px-3 font-mono text-[13px] font-semibold tabular-nums"
+                    />
+                  )}
                 </div>
               )}
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Ticket, Plus, Pencil, Trash2, Send, Users, Loader2 } from 'lucide-react';
 import CustomSelect from '../ui/CustomSelect';
+import CurrencyInput from '../ui/CurrencyInput';
 import { CheckIcon, XIcon } from '../icons';
 import { formatIDR } from '../../data/packageCatalog';
 import {
@@ -201,14 +202,23 @@ export default function VoucherCatalogPanel({
                 ? 'Besaran Potongan (Rp)'
                 : 'Jumlah Sesi Gratis (+ Sesi)'}
             </label>
-            <input
-              type="number"
-              min="1"
-              max={form.type === 'discount_percent' ? '100' : undefined}
-              value={form.value}
-              onChange={(e) => setForm((p) => ({ ...p, value: e.target.value }))}
-              className="tactile-input h-10 px-3 font-mono text-[14px] font-semibold tabular-nums"
-            />
+            {form.type === 'discount_amount' ? (
+              <CurrencyInput
+                value={form.value}
+                onChange={(val) => setForm((p) => ({ ...p, value: val }))}
+                placeholder="50.000"
+                className="tactile-input h-10 px-3 font-mono text-[14px] font-semibold tabular-nums"
+              />
+            ) : (
+              <input
+                type="number"
+                min="1"
+                max={form.type === 'discount_percent' ? '100' : undefined}
+                value={form.value}
+                onChange={(e) => setForm((p) => ({ ...p, value: e.target.value }))}
+                className="tactile-input h-10 px-3 font-mono text-[14px] font-semibold tabular-nums"
+              />
+            )}
           </div>
         )}
 

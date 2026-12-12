@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { ClipboardPlus, UserPlus, Trash2 } from 'lucide-react';
 import CustomSelect from '../ui/CustomSelect';
+import CurrencyInput from '../ui/CurrencyInput';
 import { CreditCardIcon, CheckIcon, XIcon } from '../icons';
 import {
   PACKAGE_TIERS,
@@ -185,13 +186,11 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
           <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
             Nominal Diterima (Rp)
           </label>
-          <input
-            type="number"
-            min="1"
+          <CurrencyInput
             required
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="Contoh: 200000"
+            onChange={(val) => setAmount(val)}
+            placeholder="200.000"
             className="tactile-input h-11 px-3.5 text-[15px] font-mono font-semibold text-[var(--accent)] tabular-nums"
           />
           {calc && (
@@ -332,11 +331,10 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
             <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Nominal Dibayar (Rp)
             </label>
-            <input
-              type="number"
-              min="0"
+            <CurrencyInput
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(val) => setAmount(val)}
+              placeholder="200.000"
               className="tactile-input h-10 px-3.5 text-[13.5px] font-mono font-semibold tabular-nums"
             />
           </div>
@@ -839,11 +837,10 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
             <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Pembayaran Awal (Rp)
             </label>
-            <input
-              type="number"
-              min="0"
+            <CurrencyInput
               value={form.paidAmount}
-              onChange={(e) => handleChange('paidAmount', e.target.value)}
+              onChange={(val) => handleChange('paidAmount', val)}
+              placeholder="0"
               className="tactile-input h-10 px-3 text-[13px] font-mono font-semibold tabular-nums"
             />
           </div>
