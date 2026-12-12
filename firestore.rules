@@ -4,30 +4,57 @@ rules_version = '2';
 // Assumed Data Model — KAVIO Academy Student & Parent Portal
 // ===============================================================
 //
+// Collection: voucher_catalog
+// Document ID: {voucherId}
+// Access: Strictly Admin-only (read, create, update, delete)
+// Fields:
+//   - id: string (optional, 1..80 chars, immutable once set) - Catalog voucher ID
+//   - code: string (required, 1..60 chars) - Uppercase voucher code
+//   - type: string (required, 'discount_percent' | 'discount_amount' | 'bonus_sessions' | 'custom_benefit')
+//   - value: number (required, 0..200000000) - Numeric discount or bonus sessions value
+//   - benefitLabel: string (optional, 0..120 chars) - Custom benefit display label
+//   - title: string (required, 1..150 chars) - Voucher display title
+//   - description: string (optional, 0..500 chars) - Voucher description
+//   - note: string (optional, 0..500 chars) - Terms/notes
+//   - validUntilKey: string (optional, 0..20 chars) - YYYY-MM-DD expiration key or ''
+//   - validUntilLabel: string (optional, 0..60 chars) - Human-readable expiration label
+//   - isActive: bool (optional) - Whether template is active
+//   - createdAtMs: number (optional, >= 0) - Creation timestamp in ms
+//   - updatedAt: timestamp (optional) - Last update timestamp
+//
 // Collection: users
-// Document ID: {userId} (must match request.auth.uid)
+// Document ID: {userId} (must match request.auth.uid for owner access)
 // Fields:
 //   - id: string (optional, 1..64 chars, immutable once set) - Student/portal ID
 //   - name: string (required, 1..100 chars) - Student display name
 //   - role: string (required, 'siswa' | 'wali') - Active portal view role
-//   - level: string (optional, 1..50 chars) - Current level label
-//   - levelTitle: string (optional, 1..100 chars) - Current level title
-//   - guardianName: string (optional, 1..100 chars) - Parent/guardian name
-//   - teacherName: string (optional, 1..100 chars) - Assigned tutor name
-//   - location: string (optional, 1..120 chars) - Tutoring location
+//   - level: string (optional, 0..50 chars) - Current level label
+//   - levelTitle: string (optional, 0..100 chars) - Current level title
+//   - guardianName: string (optional, 0..100 chars) - Parent/guardian name
+//   - teacherName: string (optional, 0..100 chars) - Assigned tutor name
+//   - location: string (optional, 0..120 chars) - Tutoring location
 //   - streakDays: number (optional, 0..10000) - Learning streak count
 //   - stats: map (optional, allowed keys: attendance, completedModules,
 //     totalHours, tasksCompleted, tasksTotal, averageScore; all numbers >= 0)
-//   - adminWhatsApp: string (optional, 1..30 chars) - Admin WhatsApp number
+//   - adminWhatsApp: string (optional, 0..30 chars) - Admin WhatsApp number
 //   - email: string (optional, valid email, <= 150 chars) - Student email
-//   - phone: string (optional, 1..30 chars) - Student phone
-//   - guardianPhone: string (optional, 1..30 chars) - Guardian phone
-//   - joinDate: string (optional, 1..60 chars) - Enrollment date label
-//   - activePackage: map (optional) - Active learning package & billing state
+//   - phone: string (optional, 0..30 chars) - Student phone
+//   - guardianPhone: string (optional, 0..30 chars) - Guardian phone
+//   - joinDate: string (optional, 0..60 chars) - Enrollment date label
+//   - activePackage: map (optional, Admin-managed on update) - Active learning package & billing state
 //     (required keys: tierCode, durationCode, durationMonths, sessionsPerMonth,
 //      minutesPerSession, pricePerMonth, totalSessions, completedSessions,
-//      status, billingStatus; optional keys: startDate, endDate, pendingRequest)
-//   - vouchers: list (optional, max 50 items) - Student promo/voucher list
+//      status, billingStatus;
+//      optional keys: billingCycleId, invoiceNo, baseSessions, bonusSessions,
+//      voucherBonusSessions, specialBenefits, subtotalAmount, discountType,
+//      discountValue, manualDiscountAmount, appliedVoucherId, appliedVoucherCode,
+//      appliedVoucherTitle, voucherDiscountAmount, totalDiscountAmount,
+//      afterDiscountAmount, taxPercent, taxAmount, grandTotalAmount,
+//      paidAmountTotal, remainingBalance, dueDateKey, dueDateLabel, startDate,
+//      endDate, endDateKey, pendingRequest, remindedDueFlags, remindedEndFlags)
+//   - vouchers: list (optional, max 50 items, Admin-managed on update) - Student promo/voucher list
+//     (item shape: id, catalogId, code, type, value, benefitLabel, eyebrow, title,
+//      description, note, validUntilKey, validUntilLabel, status, appliedCycleId, assignedAtMs)
 //   - createdAt: timestamp (optional, immutable once set) - Creation timestamp
 //   - updatedAt: timestamp (optional) - Last update timestamp
 //
@@ -80,23 +107,31 @@ rules_version = '2';
 //   - status: string (required, 'terjadwal' | 'menunggu_konfirmasi' | 'selesai')
 //   - isToday: bool (optional)
 //   - rescheduleInfo: map | null (optional, keys: newDate, newSlot, reason)
+//   - reminded5h: bool (optional)
 //   - updatedAt: timestamp (optional)
 //
 // Subcollection: users/{userId}/payments
 // Document ID: {paymentId}
+// Access: Owner read-only; strictly Admin-managed create/update/delete
 // Fields:
 //   - id: string (optional, 1..64 chars, immutable once set)
+//   - billingCycleId: string (optional, 1..80 chars)
 //   - invoiceNo: string (required, 1..64 chars)
-//   - actionType: string (required, 'pendaftaran' | 'perpanjang' | 'ganti_paket' | 'pelunasan')
+//   - receiptNo: string | null (optional, 0..64 chars)
+//   - actionType: string (required, 'pendaftaran' | 'perpanjang' | 'ganti_paket' | 'pelunasan' | 'pembayaran')
 //   - packageTier: string (required, 'SEED' | 'GROW' | 'BOOST' | 'MASTER')
 //   - durationCode: string (required, 'RENEWAL_1M' | 'FOUNDATION' | 'LITERACY' | 'FULL_FLUENCY')
-//   - durationMonths: number (required, 1..24)
-//   - paymentScheme: string (required, 'lunas' | 'dp_30' | 'pelunasan')
-//   - totalPackageAmount: number (required, 0..200000000)
-//   - amount: number (required, 0..200000000)
-//   - remainingBalance: number (required, 0..200000000)
+//   - durationMonths: number (required, 1..36)
+//   - paymentScheme: string (required, 'lunas' | 'dp_30' | 'pelunasan' | 'cicilan')
+//   - totalPackageAmount: number (required, 0..500000000)
+//   - cycleGrandTotal: number (optional, 0..500000000)
+//   - amount: number (required, 0..500000000)
+//   - cumulativePaidAfter: number (optional, 0..500000000)
+//   - remainingBalance: number (required, 0..500000000)
+//   - remainingBalanceAfter: number (optional, 0..500000000)
 //   - method: string (required, 1..80 chars)
-//   - status: string (required, 'lunas' | 'dp_terbayar' | 'menunggu_verifikasi')
+//   - status: string (required, 'lunas' | 'dp_terbayar' | 'menunggu_verifikasi' | 'ditolak')
+//   - paidAtKey: string | null (optional, 0..20 chars)
 //   - paidAtLabel: string (required, 1..60 chars)
 //   - dueDateLabel: string | null (optional, 0..60 chars)
 //   - note: string | null (optional, 0..500 chars)
@@ -107,18 +142,34 @@ rules_version = '2';
 // Document ID: {notifId}
 // Fields:
 //   - id: string (optional, 1..80 chars, immutable once set)
-//   - category: string (required, 'jadwal')
-//   - type: string (required, 'reschedule_sent' | 'reschedule_approved' | 'reschedule_rejected')
-//   - scheduleId: string (required, 1..64 chars)
-//   - sessionTitle: string (optional, 0..200 chars)
-//   - originalSchedule: string (optional, 0..120 chars)
-//   - requestedSchedule: string (optional, 0..120 chars)
+//   - category: string (required, 'jadwal' | 'pembayaran' | 'voucher' | 'paket')
+//   - type: string (required, 'reschedule_sent' | 'reschedule_approved' | 'reschedule_rejected' |
+//     'payment_recorded' | 'voucher_assigned' | 'billing_due_reminder' | 'package_expiry_reminder')
+//   - scheduleId: string | null (required when category == 'jadwal', 1..64 chars)
+//   - sessionTitle: string | null (optional, 0..200 chars)
+//   - originalSchedule: string | null (optional, 0..120 chars)
+//   - requestedSchedule: string | null (optional, 0..120 chars)
 //   - reason: string | null (optional, 0..500 chars)
+//   - paymentId: string | null (optional, 0..80 chars)
+//   - receiptNo: string | null (optional, 0..64 chars)
+//   - invoiceNo: string | null (optional, 0..64 chars)
+//   - voucherCode: string | null (optional, 0..60 chars)
 //   - title: string (required, 1..150 chars)
 //   - message: string (required, 1..600 chars)
 //   - dateLabel: string (optional, 0..60 chars)
 //   - isRead: bool (required)
 //   - createdAtMs: number (required, >= 0)
+//   - updatedAt: timestamp (optional)
+//
+// Subcollection: users/{userId}/pushSubscriptions
+// Document ID: {subId}
+// Fields:
+//   - id: string (optional, 1..200 chars)
+//   - endpoint: string (required, 10..2000 chars)
+//   - keys: map (required, keys: p256dh, auth)
+//   - role: string (optional, 1..20 chars)
+//   - userAgent: string (optional, 0..300 chars)
+//   - createdAtMs: number (optional, >= 0)
 //   - updatedAt: timestamp (optional)
 //
 // ===============================================================
@@ -184,6 +235,12 @@ service cloud.firestore {
         (data[field] is list && data[field].size() <= maxSize);
     }
 
+    function isValidOptionalMap(data, field, maxSize) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is map && data[field].size() <= maxSize);
+    }
+
     function isValidOptionalTimestamp(data, field) {
       return !(field in data) || data[field] is timestamp;
     }
@@ -231,18 +288,18 @@ service cloud.firestore {
         ]) &&
         (!('actionType' in req) ||
           (req.actionType is string &&
-           req.actionType in ['pendaftaran', 'perpanjang', 'ganti_paket', 'pelunasan'])) &&
+           req.actionType in ['pendaftaran', 'perpanjang', 'ganti_paket', 'pelunasan', 'pembayaran'])) &&
         (!('tierCode' in req) ||
           (req.tierCode is string &&
            req.tierCode in ['SEED', 'GROW', 'BOOST', 'MASTER'])) &&
         (!('durationCode' in req) ||
           (req.durationCode is string &&
            req.durationCode in ['RENEWAL_1M', 'FOUNDATION', 'LITERACY', 'FULL_FLUENCY'])) &&
-        isValidOptionalBoundedNumber(req, 'amountDue', 0, 200000000) &&
-        isValidOptionalBoundedNumber(req, 'totalPackageAmount', 0, 200000000) &&
+        isValidOptionalBoundedNumber(req, 'amountDue', 0, 500000000) &&
+        isValidOptionalBoundedNumber(req, 'totalPackageAmount', 0, 500000000) &&
         (!('scheme' in req) ||
           (req.scheme is string &&
-           req.scheme in ['lunas', 'dp_30', 'pelunasan'])) &&
+           req.scheme in ['lunas', 'dp_30', 'pelunasan', 'cicilan'])) &&
         isValidOptionalString(req, 'method', 1, 80) &&
         isValidOptionalString(req, 'invoiceNo', 1, 64) &&
         isValidOptionalString(req, 'requestedAtLabel', 1, 60);
@@ -251,33 +308,70 @@ service cloud.firestore {
     function isValidActivePackage(pkg) {
       return pkg is map &&
         hasOnlyAllowedFields(pkg, [
-          'tierCode', 'durationCode', 'durationMonths', 'sessionsPerMonth',
-          'minutesPerSession', 'pricePerMonth', 'totalSessions', 'completedSessions',
-          'startDate', 'endDate', 'status', 'billingStatus', 'pendingRequest'
+          'billingCycleId', 'invoiceNo', 'tierCode', 'durationCode',
+          'durationMonths', 'sessionsPerMonth', 'minutesPerSession', 'pricePerMonth',
+          'baseSessions', 'bonusSessions', 'voucherBonusSessions',
+          'totalSessions', 'completedSessions', 'specialBenefits',
+          'subtotalAmount', 'discountType', 'discountValue', 'manualDiscountAmount',
+          'appliedVoucherId', 'appliedVoucherCode', 'appliedVoucherTitle',
+          'voucherDiscountAmount', 'totalDiscountAmount', 'afterDiscountAmount',
+          'taxPercent', 'taxAmount', 'grandTotalAmount',
+          'paidAmountTotal', 'remainingBalance',
+          'dueDateKey', 'dueDateLabel', 'startDate', 'endDate', 'endDateKey',
+          'status', 'billingStatus', 'pendingRequest',
+          'remindedDueFlags', 'remindedEndFlags'
         ]) &&
         hasRequiredFields(pkg, [
           'tierCode', 'durationCode', 'durationMonths', 'sessionsPerMonth',
           'minutesPerSession', 'pricePerMonth', 'totalSessions', 'completedSessions',
           'status', 'billingStatus'
         ]) &&
+        isValidOptionalString(pkg, 'billingCycleId', 1, 80) &&
+        isValidOptionalString(pkg, 'invoiceNo', 1, 64) &&
         pkg.tierCode is string &&
         pkg.tierCode in ['SEED', 'GROW', 'BOOST', 'MASTER'] &&
         pkg.durationCode is string &&
         pkg.durationCode in ['RENEWAL_1M', 'FOUNDATION', 'LITERACY', 'FULL_FLUENCY'] &&
-        isValidBoundedNumber(pkg, 'durationMonths', 1, 24) &&
+        isValidBoundedNumber(pkg, 'durationMonths', 1, 36) &&
         isValidBoundedNumber(pkg, 'sessionsPerMonth', 1, 30) &&
-        isValidBoundedNumber(pkg, 'minutesPerSession', 30, 180) &&
+        isValidBoundedNumber(pkg, 'minutesPerSession', 30, 240) &&
         isValidBoundedNumber(pkg, 'pricePerMonth', 0, 10000000) &&
-        isValidBoundedNumber(pkg, 'totalSessions', 1, 500) &&
-        isValidBoundedNumber(pkg, 'completedSessions', 0, 500) &&
-        isValidOptionalString(pkg, 'startDate', 1, 60) &&
-        isValidOptionalString(pkg, 'endDate', 1, 60) &&
+        isValidOptionalBoundedNumber(pkg, 'baseSessions', 0, 1500) &&
+        isValidOptionalBoundedNumber(pkg, 'bonusSessions', 0, 500) &&
+        isValidOptionalBoundedNumber(pkg, 'voucherBonusSessions', 0, 500) &&
+        isValidBoundedNumber(pkg, 'totalSessions', 1, 1500) &&
+        isValidBoundedNumber(pkg, 'completedSessions', 0, 1500) &&
+        isValidOptionalList(pkg, 'specialBenefits', 20) &&
+        isValidOptionalBoundedNumber(pkg, 'subtotalAmount', 0, 500000000) &&
+        (!('discountType' in pkg) ||
+          (pkg.discountType is string &&
+           pkg.discountType in ['none', 'percent', 'amount'])) &&
+        isValidOptionalBoundedNumber(pkg, 'discountValue', 0, 500000000) &&
+        isValidOptionalBoundedNumber(pkg, 'manualDiscountAmount', 0, 500000000) &&
+        isValidNullableString(pkg, 'appliedVoucherId', 0, 80) &&
+        isValidNullableString(pkg, 'appliedVoucherCode', 0, 60) &&
+        isValidNullableString(pkg, 'appliedVoucherTitle', 0, 150) &&
+        isValidOptionalBoundedNumber(pkg, 'voucherDiscountAmount', 0, 500000000) &&
+        isValidOptionalBoundedNumber(pkg, 'totalDiscountAmount', 0, 500000000) &&
+        isValidOptionalBoundedNumber(pkg, 'afterDiscountAmount', 0, 500000000) &&
+        isValidOptionalBoundedNumber(pkg, 'taxPercent', 0, 100) &&
+        isValidOptionalBoundedNumber(pkg, 'taxAmount', 0, 500000000) &&
+        isValidOptionalBoundedNumber(pkg, 'grandTotalAmount', 0, 500000000) &&
+        isValidOptionalBoundedNumber(pkg, 'paidAmountTotal', 0, 500000000) &&
+        isValidOptionalBoundedNumber(pkg, 'remainingBalance', 0, 500000000) &&
+        isValidNullableString(pkg, 'dueDateKey', 0, 20) &&
+        isValidNullableString(pkg, 'dueDateLabel', 0, 60) &&
+        isValidNullableString(pkg, 'startDate', 0, 60) &&
+        isValidNullableString(pkg, 'endDate', 0, 60) &&
+        isValidNullableString(pkg, 'endDateKey', 0, 20) &&
         pkg.status is string &&
         pkg.status in ['aktif', 'menunggu_konfirmasi', 'selesai', 'nonaktif'] &&
         pkg.billingStatus is string &&
         pkg.billingStatus in ['lunas', 'dp_terbayar', 'menunggu_verifikasi', 'belum_bayar'] &&
         (!('pendingRequest' in pkg) || pkg.pendingRequest == null ||
-          isValidPendingRequest(pkg.pendingRequest));
+          isValidPendingRequest(pkg.pendingRequest)) &&
+        isValidOptionalMap(pkg, 'remindedDueFlags', 100) &&
+        isValidOptionalMap(pkg, 'remindedEndFlags', 100);
     }
 
     function isValidUser(data) {
@@ -291,18 +385,18 @@ service cloud.firestore {
         isValidOptionalString(data, 'id', 1, 64) &&
         validStringLength(data, 'name', 1, 100) &&
         data.role in ['siswa', 'wali'] &&
-        isValidOptionalString(data, 'level', 1, 50) &&
-        isValidOptionalString(data, 'levelTitle', 1, 100) &&
-        isValidOptionalString(data, 'guardianName', 1, 100) &&
-        isValidOptionalString(data, 'teacherName', 1, 100) &&
-        isValidOptionalString(data, 'location', 1, 120) &&
+        isValidOptionalString(data, 'level', 0, 50) &&
+        isValidOptionalString(data, 'levelTitle', 0, 100) &&
+        isValidOptionalString(data, 'guardianName', 0, 100) &&
+        isValidOptionalString(data, 'teacherName', 0, 100) &&
+        isValidOptionalString(data, 'location', 0, 120) &&
         isValidOptionalBoundedNumber(data, 'streakDays', 0, 10000) &&
         (!('stats' in data) || isValidUserStats(data.stats)) &&
-        isValidOptionalString(data, 'adminWhatsApp', 1, 30) &&
+        isValidOptionalString(data, 'adminWhatsApp', 0, 30) &&
         (!('email' in data) || isValidEmail(data.email)) &&
-        isValidOptionalString(data, 'phone', 1, 30) &&
-        isValidOptionalString(data, 'guardianPhone', 1, 30) &&
-        isValidOptionalString(data, 'joinDate', 1, 60) &&
+        isValidOptionalString(data, 'phone', 0, 30) &&
+        isValidOptionalString(data, 'guardianPhone', 0, 30) &&
+        isValidOptionalString(data, 'joinDate', 0, 60) &&
         (!('activePackage' in data) || isValidActivePackage(data.activePackage)) &&
         isValidOptionalList(data, 'vouchers', 50) &&
         isValidOptionalTimestamp(data, 'createdAt') &&
@@ -386,63 +480,43 @@ service cloud.firestore {
         isValidOptionalTimestamp(data, 'updatedAt');
     }
 
-    function isValidPayment(data) {
-      return hasOnlyAllowedFields(data, [
-          'id', 'invoiceNo', 'actionType', 'packageTier', 'durationCode',
-          'durationMonths', 'paymentScheme', 'totalPackageAmount', 'amount',
-          'remainingBalance', 'method', 'status', 'paidAtLabel',
-          'dueDateLabel', 'note', 'createdAtMs', 'updatedAt'
-        ]) &&
-        hasRequiredFields(data, [
-          'invoiceNo', 'actionType', 'packageTier', 'durationCode',
-          'durationMonths', 'paymentScheme', 'totalPackageAmount', 'amount',
-          'remainingBalance', 'method', 'status', 'paidAtLabel'
-        ]) &&
-        isValidOptionalString(data, 'id', 1, 64) &&
-        validStringLength(data, 'invoiceNo', 1, 64) &&
-        data.actionType is string &&
-        data.actionType in ['pendaftaran', 'perpanjang', 'ganti_paket', 'pelunasan'] &&
-        data.packageTier is string &&
-        data.packageTier in ['SEED', 'GROW', 'BOOST', 'MASTER'] &&
-        data.durationCode is string &&
-        data.durationCode in ['RENEWAL_1M', 'FOUNDATION', 'LITERACY', 'FULL_FLUENCY'] &&
-        isValidBoundedNumber(data, 'durationMonths', 1, 24) &&
-        data.paymentScheme is string &&
-        data.paymentScheme in ['lunas', 'dp_30', 'pelunasan'] &&
-        isValidBoundedNumber(data, 'totalPackageAmount', 0, 200000000) &&
-        isValidBoundedNumber(data, 'amount', 0, 200000000) &&
-        isValidBoundedNumber(data, 'remainingBalance', 0, 200000000) &&
-        validStringLength(data, 'method', 1, 80) &&
-        data.status is string &&
-        data.status in ['lunas', 'dp_terbayar', 'menunggu_verifikasi'] &&
-        validStringLength(data, 'paidAtLabel', 1, 60) &&
-        isValidNullableString(data, 'dueDateLabel', 0, 60) &&
-        isValidNullableString(data, 'note', 0, 500) &&
-        (!('createdAtMs' in data) ||
-          (data.createdAtMs is number && data.createdAtMs >= 0)) &&
-        isValidOptionalTimestamp(data, 'updatedAt');
-    }
-
     function isValidNotification(data) {
       return hasOnlyAllowedFields(data, [
-          'id', 'category', 'type', 'scheduleId', 'sessionTitle',
-          'originalSchedule', 'requestedSchedule', 'reason', 'title',
-          'message', 'dateLabel', 'isRead', 'createdAtMs', 'updatedAt'
+          'id', 'category', 'type',
+          'scheduleId', 'sessionTitle', 'originalSchedule', 'requestedSchedule', 'reason',
+          'paymentId', 'receiptNo', 'invoiceNo', 'voucherCode',
+          'title', 'message', 'dateLabel', 'isRead', 'createdAtMs', 'updatedAt'
         ]) &&
         hasRequiredFields(data, [
-          'category', 'type', 'scheduleId', 'title',
-          'message', 'isRead', 'createdAtMs'
+          'category', 'type', 'title', 'message', 'isRead', 'createdAtMs'
         ]) &&
         isValidOptionalString(data, 'id', 1, 80) &&
         data.category is string &&
-        data.category == 'jadwal' &&
+        data.category in ['jadwal', 'pembayaran', 'voucher', 'paket'] &&
         data.type is string &&
-        data.type in ['reschedule_sent', 'reschedule_approved', 'reschedule_rejected'] &&
-        validStringLength(data, 'scheduleId', 1, 64) &&
-        isValidOptionalString(data, 'sessionTitle', 0, 200) &&
-        isValidOptionalString(data, 'originalSchedule', 0, 120) &&
-        isValidOptionalString(data, 'requestedSchedule', 0, 120) &&
+        (
+          (data.category == 'jadwal' &&
+           data.type in ['reschedule_sent', 'reschedule_approved', 'reschedule_rejected'] &&
+           ('scheduleId' in data) &&
+           validStringLength(data, 'scheduleId', 1, 64)) ||
+          (data.category == 'pembayaran' &&
+           data.type in ['payment_recorded', 'billing_due_reminder'] &&
+           isValidNullableString(data, 'scheduleId', 0, 64)) ||
+          (data.category == 'voucher' &&
+           data.type in ['voucher_assigned'] &&
+           isValidNullableString(data, 'scheduleId', 0, 64)) ||
+          (data.category == 'paket' &&
+           data.type in ['package_expiry_reminder', 'billing_due_reminder'] &&
+           isValidNullableString(data, 'scheduleId', 0, 64))
+        ) &&
+        isValidNullableString(data, 'sessionTitle', 0, 200) &&
+        isValidNullableString(data, 'originalSchedule', 0, 120) &&
+        isValidNullableString(data, 'requestedSchedule', 0, 120) &&
         isValidNullableString(data, 'reason', 0, 500) &&
+        isValidNullableString(data, 'paymentId', 0, 80) &&
+        isValidNullableString(data, 'receiptNo', 0, 64) &&
+        isValidNullableString(data, 'invoiceNo', 0, 64) &&
+        isValidNullableString(data, 'voucherCode', 0, 60) &&
         validStringLength(data, 'title', 1, 150) &&
         validStringLength(data, 'message', 1, 600) &&
         isValidOptionalString(data, 'dateLabel', 0, 60) &&
@@ -474,16 +548,25 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
+    // Master voucher templates (strictly Admin-only)
+    match /voucher_catalog/{voucherId} {
+      allow read, write: if isAdmin();
+    }
+
     // Portal user profile & stats (contains PII: strictly owner-only, plus verified admin)
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       allow create: if (isOwner(userId) && isValidUser(request.resource.data)) || isAdmin();
+      // Students/guardians can ONLY update role, stats, and updatedAt (never activePackage or vouchers).
+      // Only Admin can modify activePackage, vouchers, or profile metadata (including legacy user docs).
       allow update: if (isOwner(userId) &&
         isValidUser(request.resource.data) &&
         isImmutableIfPresent('id') &&
-        isImmutableIfPresent('createdAt')) || isAdmin();
-      allow delete: if isOwner(userId) || isAdmin();
+        isImmutableIfPresent('createdAt') &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'stats', 'updatedAt'])) || isAdmin();
+      // Prevent delete-and-recreate bypass of activePackage/vouchers lockdown
+      allow delete: if isAdmin();
 
       // Learning modules & progress for that user
       match /modules/{moduleId} {
@@ -512,23 +595,25 @@ service cloud.firestore {
           isImmutableIfPresent('id')) || isAdmin();
       }
 
-      // Payment history & invoices for that user (students/parents cannot delete audit records)
+      // Payment history, invoices & E-Kuitansi (strictly Admin-managed; students/parents read-only)
       match /payments/{paymentId} {
         allow read: if isOwner(userId) || isAdmin();
-        allow create: if (isOwner(userId) && isValidPayment(request.resource.data)) || isAdmin();
-        allow update: if (isOwner(userId) &&
-          isValidPayment(request.resource.data) &&
-          isImmutableIfPresent('id')) || isAdmin();
-        allow delete: if isAdmin();
+        allow create, update, delete: if isAdmin();
       }
 
-      // Schedule reschedule notifications for that user
+      // Schedule, payment, voucher & package notifications for that user
       match /notifications/{notifId} {
         allow read: if isOwner(userId) || isAdmin();
-        allow create: if (isOwner(userId) && isValidNotification(request.resource.data)) || isAdmin();
+        allow create: if (isOwner(userId) &&
+          isValidNotification(request.resource.data) &&
+          request.resource.data.category == 'jadwal' &&
+          request.resource.data.type == 'reschedule_sent' &&
+          request.resource.data.isRead == false) || isAdmin();
         allow update: if (isOwner(userId) &&
           isValidNotification(request.resource.data) &&
-          isImmutableIfPresent('id')) || isAdmin();
+          isImmutableIfPresent('id') &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'updatedAt']) &&
+          request.resource.data.isRead == true) || isAdmin();
         allow delete: if isAdmin();
       }
 

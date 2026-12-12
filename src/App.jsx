@@ -9,6 +9,7 @@ import Tasks from './pages/Tasks';
 import Schedule from './pages/Schedule';
 import ScheduleNotifications from './pages/ScheduleNotifications';
 import Profile from './pages/Profile';
+import PackageBilling from './pages/PackageBilling';
 import AdminDashboard from './pages/AdminDashboard';
 import LoginPromoSplash from './components/modals/LoginPromoSplash';
 
@@ -76,6 +77,14 @@ function AnimatedRoutes() {
           element={
             <ProtectedRoute>
               <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/paket"
+          element={
+            <ProtectedRoute>
+              <PackageBilling />
             </ProtectedRoute>
           }
         />

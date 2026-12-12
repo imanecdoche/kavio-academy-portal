@@ -5,7 +5,6 @@ import TopHeader from '../components/layout/TopHeader';
 import BottomSheet from '../components/ui/BottomSheet';
 import ThemeSelector from '../components/ui/ThemeSelector';
 import RaportModal from '../components/modals/RaportModal';
-import PackagePaymentModal from '../components/modals/PackagePaymentModal';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { useApp } from '../context/AppContext';
 import { isSessionCompleted } from '../lib/scheduleUtils';
@@ -35,7 +34,6 @@ export default function Profile() {
   const navigate = useNavigate();
 
   const [raportOpen, setRaportOpen] = useState(false);
-  const [packageOpen, setPackageOpen] = useState(false);
   const [infoSheet, setInfoSheet] = useState(null);
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
@@ -139,8 +137,8 @@ export default function Profile() {
             <div className="tactile-card divide-y divide-[var(--border-hairline)] overflow-hidden">
               <MenuRow
                 icon={Layers}
-                label={isWali ? 'Paket Belajar, Perpanjang & Bayar' : 'Paket Belajar & Riwayat Pembayaran'}
-                onClick={() => setPackageOpen(true)}
+                label="Paket Belajar, E-Invoice & E-Kuitansi"
+                onClick={() => navigate('/paket')}
               />
               <MenuRow
                 icon={History}
@@ -259,7 +257,6 @@ export default function Profile() {
       </div>
 
       <RaportModal isOpen={raportOpen} onClose={() => setRaportOpen(false)} />
-      <PackagePaymentModal isOpen={packageOpen} onClose={() => setPackageOpen(false)} />
 
       <BottomSheet
         isOpen={Boolean(infoSheet)}

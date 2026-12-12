@@ -1,13 +1,11 @@
-import { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Clock, MapPin, ArrowUpRight, Video, FileText, Award, Ticket } from 'lucide-react';
+import { Clock, MapPin, ArrowUpRight, Video, FileText, Award, Ticket, Receipt } from 'lucide-react';
 import logoNavy from '../assets/kavio_academy_logo_navy.png';
 import logoWhite from '../assets/kavio_academy_logo_white.png';
 import { useApp } from '../context/AppContext';
-import { aleshaUser } from '../data/aleshaData';
 import { PACKAGE_TIERS, DURATION_PACKAGES, formatIDR } from '../data/packageCatalog';
+import { computePackageFinancials } from '../lib/billingEngine';
 import {
   getTodayDateKey,
   countCompletedSessions,
@@ -20,7 +18,6 @@ import {
   BookOpenIcon,
   ClipboardCheckIcon,
   CalendarIcon,
-  LockIcon,
   BellIcon,
   XIcon,
 } from '../components/icons';
@@ -40,8 +37,7 @@ export default function Dashboard() {
     role,
     resolvedTheme,
     schedules,
-    lockScroll,
-    unlockScroll,
+    payments,
     pushSupported,
     pushEnabled,
     pushPermission,
@@ -52,35 +48,13 @@ export default function Dashboard() {
 
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [raportOpen, setRaportOpen] = useState(false);
-  const [maintenanceDialogOpen, setMaintenanceDialogOpen] = useState(false);
   const [pushBannerDismissed, setPushBannerDismissed] = useState(false);
 
-  useEffect(() => {
-    if (!maintenanceDialogOpen) return;
-    lockScroll();
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setMaintenanceDialogOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      unlockScroll();
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [maintenanceDialogOpen, lockScroll, unlockScroll]);
+  const studentVouchers = Array.isArray(user.vouchers) ? user.vouchers : [];
+  const availableVouchers = studentVouchers.filter((v) => v.status !== 'applied');
+  const activePromo = availableVouchers[0] || null;
 
-  const activePkg = user.activePackage || {
-    tierCode: 'GROW',
-    durationCode: 'FOUNDATION',
-    durationMonths: 3,
-    sessionsPerMonth: 4,
-    minutesPerSession: 60,
-    pricePerMonth: 200000,
-    totalSessions: 12,
-    completedSessions: 3,
-    startDate: '14 Nov 2026',
-    endDate: '06 Feb 2027',
-    billingStatus: 'lunas',
-  };
+  const activePkg = computePackageFinancials(user.activePackage || {}, payments, studentVouchers);
   const activeTier = PACKAGE_TIERS[activePkg.tierCode] || PACKAGE_TIERS.GROW;
   const activeDuration = DURATION_PACKAGES[activePkg.durationCode] || DURATION_PACKAGES.FOUNDATION;
 
@@ -97,27 +71,17 @@ export default function Dashboard() {
     totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
 
   const isWali = role === 'wali';
-  const studentVouchers = Array.isArray(user.vouchers)
-    ? user.vouchers
-    : user.id === 'KAV-2026-0107'
-    ? aleshaUser.vouchers
-    : [];
-  const activePromo = studentVouchers[0] || {
-    id: 'promo-kavio-plus3',
-    code: 'KAVIO-PLUS3',
-    eyebrow: 'Promosi KAVIO Academy',
-    title: 'Gratis 3 Sesi Tambahan',
-    description: 'Dengan memperpanjang paket +2 bulan',
-    note: 'Berlaku untuk perpanjangan paket belajar aktif',
-  };
-  const claimPromoText = `Halo Admin KAVIO Academy, saya ${
-    isWali ? `${user.guardianName} (Wali ${user.name})` : user.name
-  } (${user.id}) ingin menanyakan klaim ${activePromo.title} (${activePromo.description}${
-    activePromo.code ? `, kode ${activePromo.code}` : ''
-  }).`;
-  const claimPromoUrl = `https://wa.me/${user.adminWhatsApp || '6289506100075'}?text=${encodeURIComponent(
-    claimPromoText
-  )}`;
+  const isLunas = activePkg.remainingBalance === 0;
+  const billingStatusLabel = isLunas
+    ? 'Lunas'
+    : activePkg.paidAmountTotal > 0
+    ? 'Cicilan'
+    : 'Belum Bayar';
+  const billingStatusCls = isLunas
+    ? 'text-[var(--status-success)]'
+    : activePkg.paidAmountTotal > 0
+    ? 'text-[var(--status-warning)]'
+    : 'text-[var(--status-danger)]';
 
   const displayName = isWali ? user.guardianName : user.name;
   const initials = displayName
@@ -176,7 +140,7 @@ export default function Dashboard() {
                 Aktifkan Pengingat &amp; Notifikasi
               </p>
               <p className="text-[11.5px] text-[var(--text-secondary)] leading-4 mt-0.5">
-                Terima info nilai tugas, status reschedule, dan pengingat 5 jam sebelum sesi.
+                Terima info nilai tugas, E-Kuitansi, jatuh tempo tagihan, dan pengingat sesi.
               </p>
             </div>
           </div>
@@ -320,87 +284,108 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/* Kartu Iklan / Promosi & Voucher */}
-      <section className="tactile-card border-l-[3px] !border-l-[var(--accent)] p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-            <Ticket size={15} strokeWidth={1.6} className="shrink-0" />
-            <span>{activePromo.eyebrow}</span>
-          </span>
-          {activePromo.code && (
-            <span className="font-mono text-[11px] font-medium text-[var(--text-secondary)] whitespace-nowrap">
-              {activePromo.code}
+      {/* Kartu Voucher Aktif — HANYA tampil jika Admin benar-benar menyematkan voucher yang belum dipakai */}
+      {activePromo && (
+        <section className="tactile-card border-l-[3px] !border-l-[var(--accent)] p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+              <Ticket size={15} strokeWidth={1.6} className="shrink-0" />
+              <span>{activePromo.eyebrow || 'Voucher Dimiliki'}</span>
             </span>
-          )}
-        </div>
+            {activePromo.code && (
+              <span className="font-mono text-[11px] font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                {activePromo.code}
+              </span>
+            )}
+          </div>
 
-        <div className="space-y-0.5">
-          <h3 className="text-[15px] font-semibold text-[var(--text-primary)] leading-5">
-            {activePromo.title}
-          </h3>
-          <p className="text-[13px] text-[var(--text-secondary)] leading-5">
-            {activePromo.description}
-          </p>
-        </div>
-
-        <div className="pt-2.5 border-t border-dashed border-[var(--border-hairline)] flex items-center justify-between gap-3">
-          <span className="text-[11px] font-medium text-[var(--text-muted)] leading-4">
-            {activePromo.note}
-          </span>
-          <a
-            href={claimPromoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent)] hover:underline whitespace-nowrap shrink-0"
-          >
-            <span>Klaim Promo</span>
-            <ArrowUpRight size={14} strokeWidth={1.7} />
-          </a>
-        </div>
-      </section>
-
-      {/* Paket Belajar Aktif (Terkunci / Dalam Perbaikan — plain dim + bare lock glyph) */}
-      <section className="relative tactile-card p-4 overflow-hidden">
-        <div className="space-y-3 pointer-events-none select-none" aria-hidden="true">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Paket Belajar Aktif
+          <div className="space-y-0.5">
+            <h3 className="text-[15px] font-semibold text-[var(--text-primary)] leading-5">
+              {activePromo.title}
+            </h3>
+            {activePromo.description && (
+              <p className="text-[13px] text-[var(--text-secondary)] leading-5">
+                {activePromo.description}
               </p>
-              <h3 className="text-[15px] font-semibold text-[var(--text-primary)] truncate mt-0.5">
-                Paket {activeTier.name} • {activeDuration.shortName}
-              </h3>
-            </div>
-            <span className="text-[11px] font-semibold text-[var(--status-success)] whitespace-nowrap">
-              {activePkg.billingStatus === 'lunas'
-                ? 'Lunas'
-                : activePkg.billingStatus === 'dp_terbayar'
-                ? 'DP Terbayar'
-                : 'Menunggu Verifikasi'}
-            </span>
+            )}
           </div>
 
-          <div className="tactile-well flex items-center justify-between text-[12px] text-[var(--text-secondary)] px-3 py-2">
+          <div className="pt-2.5 border-t border-dashed border-[var(--border-hairline)] flex items-center justify-between gap-3">
+            <span className="text-[11px] font-medium text-[var(--text-muted)] leading-4 truncate">
+              {activePromo.validUntilLabel
+                ? `Berlaku s.d. ${activePromo.validUntilLabel}`
+                : activePromo.note ||
+                  (availableVouchers.length > 1
+                    ? `+${availableVouchers.length - 1} voucher lainnya tersedia`
+                    : 'Dikelola langsung oleh Admin KAVIO')}
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate('/paket')}
+              className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Lihat Voucher</span>
+              <ArrowUpRight size={14} strokeWidth={1.7} />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Paket Belajar Aktif, Rincian Investasi & E-Invoice (Terbuka Penuh) */}
+      <section className="tactile-card p-4 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              Paket Belajar &amp; Investasi
+            </p>
+            <h3 className="text-[15px] font-semibold text-[var(--text-primary)] truncate mt-0.5">
+              Paket {activeTier.name} • {activePkg.durationMonths} Bulan
+            </h3>
+          </div>
+          <span
+            className={`text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 ${billingStatusCls}`}
+          >
+            {billingStatusLabel}
+          </span>
+        </div>
+
+        <div className="tactile-well p-3 grid grid-cols-2 gap-2.5 text-[12px]">
+          <div>
+            <p className="text-[10.5px] text-[var(--text-muted)]">Grand Total Kewajiban</p>
+            <p className="font-mono font-semibold text-[var(--text-primary)] mt-0.5 tabular-nums whitespace-nowrap">
+              {formatIDR(activePkg.grandTotalAmount)}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-[10.5px] text-[var(--text-muted)]">Sisa Kewajiban</p>
+            <p
+              className={`font-mono font-semibold mt-0.5 tabular-nums whitespace-nowrap ${
+                isLunas ? 'text-[var(--status-success)]' : 'text-[var(--status-warning)]'
+              }`}
+            >
+              {formatIDR(activePkg.remainingBalance)}
+            </p>
+          </div>
+          <div className="col-span-2 pt-2 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
             <span className="truncate">
-              {activePkg.sessionsPerMonth} Sesi/Bln ({activePkg.minutesPerSession} mnt) • {activePkg.startDate} – {activePkg.endDate}
+              {activePkg.totalSessions} Sesi ({activeDuration.name}) • {activePkg.startDate} –{' '}
+              {activePkg.endDate}
             </span>
-            <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap ml-2 tabular-nums">
-              {formatIDR(activePkg.pricePerMonth)}/bln
-            </span>
-          </div>
-
-          <div className="tactile-btn-secondary w-full h-10 text-[12.5px] whitespace-nowrap">
-            {isWali ? 'Kelola Paket & Pembayaran' : 'Lihat Detail Paket & Riwayat Pembayaran'}
+            {!isLunas && activePkg.dueDateLabel && activePkg.dueDateLabel !== '-' && (
+              <span className="text-[var(--status-warning)] font-semibold whitespace-nowrap shrink-0 tabular-nums">
+                Tempo: {activePkg.dueDateLabel}
+              </span>
+            )}
           </div>
         </div>
 
         <button
           type="button"
-          onClick={() => setMaintenanceDialogOpen(true)}
-          aria-label="Fitur sedang dalam perbaikan"
-          className="absolute inset-0 z-10 bg-black/55 hover:bg-black/60 flex items-center justify-center cursor-pointer transition-colors"
+          onClick={() => navigate('/paket')}
+          className="tactile-btn-secondary w-full h-10 text-[12.5px] whitespace-nowrap"
         >
-          <LockIcon size={28} className="text-white" />
+          <Receipt size={15} />
+          <span>Detail Paket, E-Invoice &amp; E-Kuitansi PDF</span>
         </button>
       </section>
 
@@ -439,52 +424,6 @@ export default function Dashboard() {
         session={todaySession}
       />
       <RaportModal isOpen={raportOpen} onClose={() => setRaportOpen(false)} />
-
-      {createPortal(
-        <AnimatePresence>
-          {maintenanceDialogOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setMaintenanceDialogOpen(false)}
-                className="absolute inset-0 bg-black/55"
-              />
-              <motion.div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="maintenance-dialog-title"
-                initial={{ opacity: 0, scale: 0.96, y: 6 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96, y: 6 }}
-                transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
-                className="tactile-panel relative z-10 w-full max-w-[340px] p-6 text-center space-y-4"
-              >
-                <div className="flex justify-center text-[var(--accent)]">
-                  <LockIcon size={24} />
-                </div>
-                <div className="space-y-1">
-                  <h3 id="maintenance-dialog-title" className="text-[16px] font-semibold text-[var(--text-primary)]">
-                    Fitur Dalam Perbaikan
-                  </h3>
-                  <p className="text-[13px] text-[var(--text-secondary)] leading-5">
-                    Fitur ini sedang dalam perbaikan. Silakan coba lagi nanti.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMaintenanceDialogOpen(false)}
-                  className="tactile-btn-primary w-full h-10 text-[13.5px]"
-                >
-                  Oke
-                </button>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
     </div>
   );
 }

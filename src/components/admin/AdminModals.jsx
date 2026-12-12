@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { ClipboardPlus, UserPlus, Ticket, Pencil, Trash2, Plus } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { ClipboardPlus, UserPlus, Trash2 } from 'lucide-react';
 import CustomSelect from '../ui/CustomSelect';
 import { CreditCardIcon, CheckIcon, XIcon } from '../icons';
 import {
@@ -8,12 +8,11 @@ import {
   PAYMENT_CHANNELS,
   formatIDR,
 } from '../../data/packageCatalog';
+import { computePackageFinancials, toDateKey } from '../../lib/billingEngine';
 import {
-  adminRecordManualPayment,
+  adminRecordPaymentEntry,
   adminUpdatePaymentRecord,
-  adminUpdateStudentPackage,
   adminUpdateStudentAccount,
-  adminUpdateStudentVouchers,
   adminCreateStudentAccount,
   adminCreateTask,
 } from '../../lib/adminService';
@@ -71,69 +70,53 @@ function DesktopModalShell({ isOpen, onClose, title, subtitle, footer, children 
 }
 
 export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToast }) {
-  const pkg = student?.user?.activePackage;
-  const dpPending = student?.payments?.find(
-    (p) => p.status === 'dp_terbayar' && Number(p.remainingBalance) > 0
-  );
-
-  const [actionType, setActionType] = useState(dpPending ? 'pelunasan' : 'perpanjang');
-  const [tierCode, setTierCode] = useState(pkg?.tierCode || 'GROW');
-  const [durationCode, setDurationCode] = useState(pkg?.durationCode || 'FOUNDATION');
-  const [paymentScheme, setPaymentScheme] = useState('lunas');
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState(PAYMENT_CHANNELS[0].name);
+  const [paidDateKey, setPaidDateKey] = useState(toDateKey());
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (!isOpen || !student) return;
-    const hasDp = student.payments?.find(
-      (p) => p.status === 'dp_terbayar' && Number(p.remainingBalance) > 0
-    );
-    const defaultAction = hasDp ? 'pelunasan' : 'perpanjang';
-    const tier = student.user.activePackage?.tierCode || 'GROW';
-    const dur = hasDp ? hasDp.durationCode : 'RENEWAL_1M';
-    setActionType(defaultAction);
-    setTierCode(tier);
-    setDurationCode(dur);
-    setPaymentScheme(hasDp ? 'pelunasan' : 'lunas');
-    setAmount(
-      hasDp
-        ? String(hasDp.remainingBalance)
-        : String(
-            (PACKAGE_TIERS[tier]?.pricePerMonth || 200000) * (DURATION_PACKAGES[dur]?.months || 1)
+  const calc = useMemo(
+    () =>
+      student
+        ? computePackageFinancials(
+            student.user.activePackage || {},
+            student.payments || [],
+            student.user.vouchers || []
           )
-    );
+        : null,
+    [student]
+  );
+
+  useEffect(() => {
+    if (!isOpen || !student || !calc) return;
+    setAmount(calc.remainingBalance > 0 ? String(calc.remainingBalance) : '');
+    setMethod(PAYMENT_CHANNELS[0].name);
+    setPaidDateKey(toDateKey());
     setNote('');
   }, [isOpen, student]);
 
-  const recalcSuggestedAmount = (nextAction, nextTier, nextDur, nextScheme) => {
-    if (nextAction === 'pelunasan' && dpPending) {
-      setAmount(String(dpPending.remainingBalance));
-      return;
-    }
-    const base =
-      (PACKAGE_TIERS[nextTier]?.pricePerMonth || 200000) *
-      (DURATION_PACKAGES[nextDur]?.months || 1);
-    setAmount(String(nextScheme === 'dp_30' ? Math.round(base * 0.3) : base));
-  };
+  const numericAmount = Math.max(0, Math.round(Number(amount) || 0));
+  const nextRemaining = Math.max(0, (calc?.remainingBalance || 0) - numericAmount);
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
-    if (!student || saving) return;
+    if (!student || saving || numericAmount <= 0) {
+      showToast('Masukkan nominal pembayaran lebih dari Rp 0.', 'info');
+      return;
+    }
     setSaving(true);
     try {
-      await adminRecordManualPayment(student, {
-        actionType,
-        tierCode,
-        durationCode,
-        paymentScheme: actionType === 'pelunasan' ? 'pelunasan' : paymentScheme,
-        amount: Number(amount) || 0,
+      const res = await adminRecordPaymentEntry(student, {
+        amount: numericAmount,
         method,
+        paidDateKey,
         note,
-        markLunas: paymentScheme === 'lunas' || actionType === 'pelunasan',
       });
-      showToast(`Pembayaran untuk ${student.user.name} berhasil dicatat.`, 'success');
+      showToast(
+        `Pembayaran ${formatIDR(numericAmount)} dicatat. E-Kuitansi ${res.payment.receiptNo} diterbitkan.`,
+        'success'
+      );
       onSaved();
       onClose();
     } catch (err) {
@@ -143,36 +126,16 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
     }
   };
 
-  const actionOptions = [
-    ...(dpPending
-      ? [
-          {
-            value: 'pelunasan',
-            label: `Pelunasan Sisa DP (${formatIDR(dpPending.remainingBalance)})`,
-          },
-        ]
-      : []),
-    { value: 'perpanjang', label: 'Perpanjang Paket' },
-    { value: 'ganti_paket', label: 'Ganti Paket Intensitas' },
-  ];
-
-  const methodOptions = PAYMENT_CHANNELS.map((ch) => ({ value: ch.name, label: ch.name }));
-  const tierOptions = TIERS.map((t) => ({
-    value: t.code,
-    label: `${t.name} (${formatIDR(t.pricePerMonth)}/bln)`,
-  }));
-  const durationOptions = DURATIONS.map((d) => ({ value: d.code, label: d.shortName }));
-  const schemeOptions = [
-    { value: 'lunas', label: 'Lunas 100%' },
-    { value: 'dp_30', label: 'DP / Termin' },
-  ];
-
   return (
     <DesktopModalShell
       isOpen={isOpen}
       onClose={onClose}
-      title="Catat Pembayaran / Perpanjang"
-      subtitle={student ? `${student.user.name} (${student.studentId})` : ''}
+      title="Catat Pembayaran & Terbitkan E-Kuitansi"
+      subtitle={
+        student && calc
+          ? `${student.user.name} • E-Invoice ${calc.invoiceNo}`
+          : ''
+      }
       footer={
         <>
           <button
@@ -185,86 +148,35 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={saving}
+            disabled={saving || numericAmount <= 0}
             className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
           >
             <CreditCardIcon size={15} />
-            <span>{saving ? 'Menyimpan...' : 'Simpan & Perbarui Paket'}</span>
+            <span>{saving ? 'Menyimpan...' : 'Catat & Terbitkan E-Kuitansi'}</span>
           </button>
         </>
       }
     >
-      <form id="manual-payment-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Jenis Aksi
-            </label>
-            <CustomSelect
-              value={actionType}
-              onChange={(next) => {
-                setActionType(next);
-                recalcSuggestedAmount(next, tierCode, durationCode, paymentScheme);
-              }}
-              options={actionOptions}
-              ariaLabel="Jenis Aksi"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">Metode</label>
-            <CustomSelect
-              value={method}
-              onChange={setMethod}
-              options={methodOptions}
-              ariaLabel="Metode Pembayaran"
-            />
-          </div>
-        </div>
-
-        {actionType !== 'pelunasan' && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-                Tier Paket
-              </label>
-              <CustomSelect
-                value={tierCode}
-                onChange={(next) => {
-                  setTierCode(next);
-                  recalcSuggestedAmount(actionType, next, durationCode, paymentScheme);
-                }}
-                options={tierOptions}
-                ariaLabel="Tier Paket"
-              />
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {calc && (
+          <div className="tactile-well p-3.5 space-y-1.5 text-[12.5px]">
+            <div className="flex justify-between text-[var(--text-secondary)]">
+              <span>Grand Total Kewajiban ({calc.tierName} {calc.durationMonths} Bln)</span>
+              <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+                {formatIDR(calc.grandTotalAmount)}
+              </span>
             </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-                Durasi
-              </label>
-              <CustomSelect
-                value={durationCode}
-                onChange={(next) => {
-                  setDurationCode(next);
-                  recalcSuggestedAmount(actionType, tierCode, next, paymentScheme);
-                }}
-                options={durationOptions}
-                ariaLabel="Durasi Paket"
-              />
+            <div className="flex justify-between text-[var(--status-success)]">
+              <span>Sudah Dibayar</span>
+              <span className="font-mono font-semibold tabular-nums">
+                {formatIDR(calc.paidAmountTotal)}
+              </span>
             </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-                Skema
-              </label>
-              <CustomSelect
-                value={paymentScheme}
-                onChange={(next) => {
-                  setPaymentScheme(next);
-                  recalcSuggestedAmount(actionType, tierCode, durationCode, next);
-                }}
-                options={schemeOptions}
-                ariaLabel="Skema Pembayaran"
-              />
+            <div className="flex justify-between font-semibold pt-1.5 border-t border-[var(--border-hairline)]">
+              <span>Sisa Kewajiban Saat Ini</span>
+              <span className="font-mono text-[var(--status-warning)] tabular-nums">
+                {formatIDR(calc.remainingBalance)}
+              </span>
             </div>
           </div>
         )}
@@ -275,23 +187,66 @@ export function ManualPaymentModal({ isOpen, student, onClose, onSaved, showToas
           </label>
           <input
             type="number"
-            min="0"
+            min="1"
             required
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="tactile-input h-10 px-3.5 text-[14px] font-mono font-semibold text-[var(--accent)] tabular-nums"
+            placeholder="Contoh: 200000"
+            className="tactile-input h-11 px-3.5 text-[15px] font-mono font-semibold text-[var(--accent)] tabular-nums"
           />
+          {calc && (
+            <p className="text-[11.5px] text-[var(--text-secondary)] mt-1.5 font-mono tabular-nums">
+              Sisa setelah input ini:{' '}
+              <strong
+                className={
+                  nextRemaining === 0
+                    ? 'text-[var(--status-success)]'
+                    : 'text-[var(--status-warning)]'
+                }
+              >
+                {formatIDR(nextRemaining)} {nextRemaining === 0 ? '(LUNAS)' : ''}
+              </strong>
+            </p>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
+              Metode Pembayaran
+            </label>
+            <CustomSelect
+              value={method}
+              onChange={setMethod}
+              options={[
+                ...PAYMENT_CHANNELS.map((c) => ({ value: c.name, label: c.name })),
+                { value: 'Tunai / Cash', label: 'Tunai / Cash' },
+              ]}
+              ariaLabel="Metode Pembayaran"
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
+              Tanggal Bayar
+            </label>
+            <input
+              type="date"
+              value={paidDateKey}
+              onChange={(e) => setPaidDateKey(e.target.value)}
+              className="tactile-input h-10 px-3 text-[13px] font-mono"
+            />
+          </div>
         </div>
 
         <div>
           <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-            Catatan Admin
+            Catatan E-Kuitansi
           </label>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Contoh: Pembayaran termin ke-2 via BCA"
+            placeholder="Contoh: Pembayaran termin ke-1 via BCA"
             className="tactile-input h-10 px-3.5 text-[13px]"
           />
         </div>
@@ -305,18 +260,16 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
   const payment = target?.payment;
 
   const [amount, setAmount] = useState('');
-  const [remainingBalance, setRemainingBalance] = useState('');
   const [method, setMethod] = useState(PAYMENT_CHANNELS[0].name);
-  const [status, setStatus] = useState('lunas');
+  const [paidAtKey, setPaidAtKey] = useState('');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !payment) return;
     setAmount(String(payment.amount ?? 0));
-    setRemainingBalance(String(payment.remainingBalance ?? 0));
     setMethod(payment.method || PAYMENT_CHANNELS[0].name);
-    setStatus(payment.status || 'lunas');
+    setPaidAtKey(payment.paidAtKey || '');
     setNote(payment.note || '');
   }, [isOpen, payment]);
 
@@ -327,12 +280,14 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
     try {
       await adminUpdatePaymentRecord(student, payment, {
         amount,
-        remainingBalance: status === 'lunas' ? 0 : remainingBalance,
         method,
-        status,
+        paidAtKey,
         note,
       });
-      showToast(`Transaksi ${payment.invoiceNo} diperbarui.`, 'success');
+      showToast(
+        `Transaksi ${payment.receiptNo || payment.invoiceNo} diperbarui & sisa tagihan direkalkulasi.`,
+        'success'
+      );
       onSaved();
       onClose();
     } catch (err) {
@@ -347,7 +302,9 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
       isOpen={isOpen}
       onClose={onClose}
       title="Edit Catatan Pembayaran"
-      subtitle={payment ? `${payment.invoiceNo} • ${student?.user?.name}` : ''}
+      subtitle={
+        payment ? `${payment.receiptNo || payment.invoiceNo} • ${student?.user?.name}` : ''
+      }
       footer={
         <>
           <button
@@ -364,40 +321,13 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
             className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
           >
             <CheckIcon size={15} />
-            <span>{saving ? 'Menyimpan...' : 'Simpan Transaksi'}</span>
+            <span>{saving ? 'Menyimpan...' : 'Simpan & Rekalkulasi'}</span>
           </button>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Status Pembayaran
-            </label>
-            <CustomSelect
-              value={status}
-              onChange={(val) => {
-                setStatus(val);
-                if (val === 'lunas') setRemainingBalance('0');
-              }}
-              options={[
-                { value: 'lunas', label: 'Lunas' },
-                { value: 'dp_terbayar', label: 'DP Terbayar' },
-                { value: 'menunggu_verifikasi', label: 'Menunggu Verifikasi' },
-              ]}
-              ariaLabel="Status Pembayaran"
-            />
-          </div>
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">Metode</label>
-            <CustomSelect
-              value={method}
-              onChange={setMethod}
-              options={PAYMENT_CHANNELS.map((c) => ({ value: c.name, label: c.name }))}
-              ariaLabel="Metode Pembayaran"
-            />
-          </div>
           <div>
             <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
               Nominal Dibayar (Rp)
@@ -407,25 +337,39 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
               min="0"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="tactile-input h-10 px-3.5 text-[13px] font-mono font-semibold tabular-nums"
+              className="tactile-input h-10 px-3.5 text-[13.5px] font-mono font-semibold tabular-nums"
             />
           </div>
           <div>
             <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Sisa Tagihan (Rp)
+              Metode
+            </label>
+            <CustomSelect
+              value={method}
+              onChange={setMethod}
+              options={[
+                ...PAYMENT_CHANNELS.map((c) => ({ value: c.name, label: c.name })),
+                { value: 'Tunai / Cash', label: 'Tunai / Cash' },
+              ]}
+              ariaLabel="Metode Pembayaran"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
+              Tanggal Pembayaran
             </label>
             <input
-              type="number"
-              min="0"
-              disabled={status === 'lunas'}
-              value={remainingBalance}
-              onChange={(e) => setRemainingBalance(e.target.value)}
-              className="tactile-input h-10 px-3.5 text-[13px] font-mono font-semibold tabular-nums disabled:opacity-50"
+              type="date"
+              value={paidAtKey}
+              onChange={(e) => setPaidAtKey(e.target.value)}
+              className="tactile-input h-10 px-3.5 text-[13px] font-mono"
             />
           </div>
         </div>
         <div>
-          <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">Catatan</label>
+          <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
+            Catatan
+          </label>
           <input
             type="text"
             value={note}
@@ -433,265 +377,9 @@ export function EditPaymentModal({ isOpen, target, onClose, onSaved, showToast }
             className="tactile-input h-10 px-3.5 text-[13px]"
           />
         </div>
-      </form>
-    </DesktopModalShell>
-  );
-}
-
-export function ManagePackageModal({ isOpen, student, onClose, onSaved, showToast }) {
-  const [form, setForm] = useState({
-    tierCode: 'GROW',
-    durationCode: 'RENEWAL_1M',
-    durationMonths: '1',
-    sessionsPerMonth: '4',
-    minutesPerSession: '60',
-    pricePerMonth: '200000',
-    totalSessions: '4',
-    completedSessions: '0',
-    startDate: '',
-    endDate: '',
-    status: 'aktif',
-    billingStatus: 'lunas',
-  });
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen || !student) return;
-    const pkg = student.user.activePackage || {};
-    setForm({
-      tierCode: pkg.tierCode || 'GROW',
-      durationCode: pkg.durationCode || 'RENEWAL_1M',
-      durationMonths: String(pkg.durationMonths ?? 1),
-      sessionsPerMonth: String(pkg.sessionsPerMonth ?? 4),
-      minutesPerSession: String(pkg.minutesPerSession ?? 60),
-      pricePerMonth: String(pkg.pricePerMonth ?? 200000),
-      totalSessions: String(pkg.totalSessions ?? 4),
-      completedSessions: String(pkg.completedSessions ?? 0),
-      startDate: pkg.startDate || '',
-      endDate: pkg.endDate || '-',
-      status: pkg.status || 'aktif',
-      billingStatus: pkg.billingStatus || 'lunas',
-    });
-  }, [isOpen, student]);
-
-  const handleField = (key, val) => setForm((prev) => ({ ...prev, [key]: val }));
-
-  const applyQuickExtend = (extraMonths) => {
-    setForm((prev) => {
-      const nextMonths = Math.max(1, (Number(prev.durationMonths) || 0) + extraMonths);
-      const spm = Math.max(1, Number(prev.sessionsPerMonth) || 4);
-      const nextSessions = (Number(prev.totalSessions) || 0) + spm * extraMonths;
-      return {
-        ...prev,
-        durationMonths: String(nextMonths),
-        totalSessions: String(nextSessions),
-        status: 'aktif',
-      };
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e?.preventDefault();
-    if (!student || saving) return;
-    setSaving(true);
-    try {
-      await adminUpdateStudentPackage(student, {
-        ...form,
-        clearPending: true,
-      });
-      showToast(`Status paket ${student.user.name} diperbarui.`, 'success');
-      onSaved();
-      onClose();
-    } catch (err) {
-      showToast(err?.message || 'Gagal memperbarui paket.', 'info');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <DesktopModalShell
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Kelola Status & Durasi Paket"
-      subtitle={student ? `${student.user.name} (${student.studentId})` : ''}
-      footer={
-        <>
-          <button
-            type="button"
-            onClick={onClose}
-            className="tactile-btn-secondary h-10 px-4 text-[13px] whitespace-nowrap"
-          >
-            Batal
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={saving}
-            className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
-          >
-            <CheckIcon size={15} />
-            <span>{saving ? 'Menyimpan...' : 'Simpan Perubahan Paket'}</span>
-          </button>
-        </>
-      }
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="tactile-card p-3.5 space-y-2">
-          <p className="text-[11.5px] font-semibold text-[var(--text-secondary)]">
-            Perpanjangan Cepat (Tambah Durasi &amp; Kuota Sesi)
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {[1, 2, 3].map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => applyQuickExtend(m)}
-                className="tactile-btn-secondary h-9 !rounded-lg text-[12px] tabular-nums whitespace-nowrap"
-              >
-                + {m} Bulan
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Status Paket
-            </label>
-            <CustomSelect
-              value={form.status}
-              onChange={(val) => handleField('status', val)}
-              options={[
-                { value: 'aktif', label: 'Aktif' },
-                { value: 'menunggu_konfirmasi', label: 'Menunggu Konfirmasi' },
-                { value: 'selesai', label: 'Selesai' },
-                { value: 'nonaktif', label: 'Nonaktif / Berhenti' },
-              ]}
-              ariaLabel="Status Paket"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Status Tagihan
-            </label>
-            <CustomSelect
-              value={form.billingStatus}
-              onChange={(val) => handleField('billingStatus', val)}
-              options={[
-                { value: 'lunas', label: 'Lunas' },
-                { value: 'dp_terbayar', label: 'DP Terbayar' },
-                { value: 'menunggu_verifikasi', label: 'Menunggu Verifikasi' },
-                { value: 'belum_bayar', label: 'Belum Bayar' },
-              ]}
-              ariaLabel="Status Tagihan"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Tier Paket
-            </label>
-            <CustomSelect
-              value={form.tierCode}
-              onChange={(val) => {
-                const t = PACKAGE_TIERS[val];
-                setForm((prev) => ({
-                  ...prev,
-                  tierCode: val,
-                  sessionsPerMonth: String(t?.sessionsPerMonth || prev.sessionsPerMonth),
-                  minutesPerSession: String(t?.minutesPerSession || prev.minutesPerSession),
-                  pricePerMonth: String(t?.pricePerMonth ?? prev.pricePerMonth),
-                }));
-              }}
-              options={TIERS.map((t) => ({
-                value: t.code,
-                label: `${t.name} (${formatIDR(t.pricePerMonth)}/bln)`,
-              }))}
-              ariaLabel="Tier Paket"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Kategori Durasi
-            </label>
-            <CustomSelect
-              value={form.durationCode}
-              onChange={(val) => {
-                const d = DURATION_PACKAGES[val];
-                setForm((prev) => {
-                  const m = d?.months || Number(prev.durationMonths) || 1;
-                  const spm = Number(prev.sessionsPerMonth) || 4;
-                  return {
-                    ...prev,
-                    durationCode: val,
-                    durationMonths: String(m),
-                    totalSessions: String(m * spm),
-                  };
-                });
-              }}
-              options={DURATIONS.map((d) => ({ value: d.code, label: d.shortName }))}
-              ariaLabel="Kategori Durasi"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Durasi (Bulan)
-            </label>
-            <input
-              type="number"
-              min="1"
-              max="24"
-              value={form.durationMonths}
-              onChange={(e) => handleField('durationMonths', e.target.value)}
-              className="tactile-input h-10 px-3 text-[13px] font-mono font-semibold tabular-nums"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Total Kuota Sesi
-            </label>
-            <input
-              type="number"
-              min="1"
-              max="500"
-              value={form.totalSessions}
-              onChange={(e) => handleField('totalSessions', e.target.value)}
-              className="tactile-input h-10 px-3 text-[13px] font-mono font-semibold tabular-nums"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Tanggal Mulai
-            </label>
-            <input
-              type="text"
-              value={form.startDate}
-              onChange={(e) => handleField('startDate', e.target.value)}
-              placeholder="14 Nov 2026"
-              className="tactile-input h-10 px-3 text-[13px]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Tanggal Berakhir
-            </label>
-            <input
-              type="text"
-              value={form.endDate}
-              onChange={(e) => handleField('endDate', e.target.value)}
-              placeholder="14 Des 2026"
-              className="tactile-input h-10 px-3 text-[13px]"
-            />
-          </div>
-        </div>
+        <p className="text-[11.5px] text-[var(--text-muted)]">
+          Sisa kewajiban E-Invoice siswa otomatis dihitung ulang setelah perubahan disimpan.
+        </p>
       </form>
     </DesktopModalShell>
   );
@@ -824,7 +512,9 @@ export function EditStudentModal({ isOpen, student, onClose, onSaved, showToast 
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">Level</label>
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
+              Level
+            </label>
             <input
               type="text"
               value={form.level}
@@ -867,281 +557,6 @@ export function EditStudentModal({ isOpen, student, onClose, onSaved, showToast 
           </div>
         </div>
       </form>
-    </DesktopModalShell>
-  );
-}
-
-export function ManageVouchersModal({ isOpen, student, onClose, onSaved, showToast }) {
-  const [vouchers, setVouchers] = useState([]);
-  const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState({
-    code: '',
-    eyebrow: 'Voucher Dimiliki',
-    title: '',
-    description: '',
-    note: '',
-  });
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen || !student) return;
-    setVouchers(Array.isArray(student.user?.vouchers) ? student.user.vouchers : []);
-    setEditingId(null);
-    setForm({
-      code: '',
-      eyebrow: 'Voucher Dimiliki',
-      title: '',
-      description: '',
-      note: '',
-    });
-  }, [isOpen, student]);
-
-  const persistVouchers = async (nextList, message) => {
-    if (!student || saving) return;
-    setSaving(true);
-    try {
-      await adminUpdateStudentVouchers(student, nextList);
-      setVouchers(nextList);
-      showToast(message, 'success');
-      onSaved();
-    } catch (err) {
-      showToast(err?.message || 'Gagal memperbarui voucher siswa.', 'info');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSaveForm = async (e) => {
-    e?.preventDefault();
-    if (!form.title.trim() || !form.code.trim()) {
-      showToast('Kode dan judul voucher wajib diisi.', 'info');
-      return;
-    }
-
-    const entry = {
-      id: editingId || `voucher-${Date.now()}`,
-      code: form.code.trim().toUpperCase(),
-      eyebrow: form.eyebrow.trim() || 'Voucher Dimiliki',
-      title: form.title.trim(),
-      description: form.description.trim(),
-      note: form.note.trim(),
-    };
-
-    const nextList = editingId
-      ? vouchers.map((v) => (v.id === editingId ? entry : v))
-      : [entry, ...vouchers];
-
-    await persistVouchers(
-      nextList,
-      editingId ? `Voucher ${entry.code} diperbarui.` : `Voucher ${entry.code} ditambahkan.`
-    );
-    setEditingId(null);
-    setForm({
-      code: '',
-      eyebrow: 'Voucher Dimiliki',
-      title: '',
-      description: '',
-      note: '',
-    });
-  };
-
-  const handleEditPick = (v) => {
-    setEditingId(v.id);
-    setForm({
-      code: v.code || '',
-      eyebrow: v.eyebrow || 'Voucher Dimiliki',
-      title: v.title || '',
-      description: v.description || '',
-      note: v.note || '',
-    });
-  };
-
-  const handleDeleteVoucher = async (v) => {
-    const nextList = vouchers.filter((item) => item.id !== v.id);
-    await persistVouchers(nextList, `Voucher ${v.code} dihapus dari akun siswa.`);
-    if (editingId === v.id) {
-      setEditingId(null);
-      setForm({ code: '', eyebrow: 'Voucher Dimiliki', title: '', description: '', note: '' });
-    }
-  };
-
-  return (
-    <DesktopModalShell
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Kelola Promo & Voucher Aktif"
-      subtitle={student ? `${student.user.name} (${student.studentId})` : ''}
-      footer={
-        <button
-          type="button"
-          onClick={onClose}
-          className="tactile-btn-primary h-10 px-5 text-[13px] whitespace-nowrap"
-        >
-          Selesai
-        </button>
-      }
-    >
-      <div className="space-y-4">
-        {/* Form Tambah / Edit Voucher */}
-        <form onSubmit={handleSaveForm} className="tactile-card p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--text-primary)]">
-              <Ticket size={15} strokeWidth={1.6} className="text-[var(--accent)]" />
-              <span>{editingId ? 'Edit Voucher Terpilih' : 'Tambah Promo / Voucher Baru'}</span>
-            </span>
-            {editingId && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingId(null);
-                  setForm({
-                    code: '',
-                    eyebrow: 'Voucher Dimiliki',
-                    title: '',
-                    description: '',
-                    note: '',
-                  });
-                }}
-                className="text-[11.5px] font-semibold text-[var(--accent)] hover:underline cursor-pointer"
-              >
-                Batal Edit
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
-                Kode Voucher
-              </label>
-              <input
-                type="text"
-                required
-                value={form.code}
-                onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))}
-                placeholder="Contoh: KAVIO-PLUS3"
-                className="tactile-input h-9 px-3 font-mono text-[12.5px] uppercase"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
-                Label Header
-              </label>
-              <input
-                type="text"
-                value={form.eyebrow}
-                onChange={(e) => setForm((p) => ({ ...p, eyebrow: e.target.value }))}
-                placeholder="Voucher Dimiliki"
-                className="tactile-input h-9 px-3 text-[12.5px]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
-              Judul Promo / Benefit
-            </label>
-            <input
-              type="text"
-              required
-              value={form.title}
-              onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-              placeholder="Contoh: Gratis 3 Sesi Tambahan"
-              className="tactile-input h-9 px-3 text-[12.5px]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
-              Syarat / Deskripsi
-            </label>
-            <input
-              type="text"
-              value={form.description}
-              onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-              placeholder="Contoh: Dengan memperpanjang paket +2 bulan"
-              className="tactile-input h-9 px-3 text-[12.5px]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
-              Catatan Masa Berlaku
-            </label>
-            <input
-              type="text"
-              value={form.note}
-              onChange={(e) => setForm((p) => ({ ...p, note: e.target.value }))}
-              placeholder="Contoh: Berlaku untuk perpanjangan paket aktif"
-              className="tactile-input h-9 px-3 text-[12.5px]"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="tactile-btn-primary w-full h-9 text-[12.5px] whitespace-nowrap"
-          >
-            {editingId ? <CheckIcon size={14} /> : <Plus size={14} strokeWidth={1.8} />}
-            <span>
-              {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan Voucher' : 'Tambahkan Voucher'}
-            </span>
-          </button>
-        </form>
-
-        {/* Daftar Voucher Aktif Akun */}
-        <div className="space-y-2">
-          <p className="text-[12px] font-semibold text-[var(--text-secondary)]">
-            Voucher Aktif ({vouchers.length})
-          </p>
-
-          {vouchers.length === 0 ? (
-            <div className="tactile-card p-4 text-center text-[12.5px] text-[var(--text-muted)]">
-              Akun ini belum memiliki voucher aktif.
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {vouchers.map((v) => (
-                <div
-                  key={v.id}
-                  className="tactile-card border-l-[3px] !border-l-[var(--accent)] p-3.5 flex items-start justify-between gap-3"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-[10.5px] font-mono font-semibold text-[var(--accent)]">
-                      {v.code} • {v.eyebrow}
-                    </p>
-                    <p className="text-[13.5px] font-semibold text-[var(--text-primary)]">{v.title}</p>
-                    {v.description && (
-                      <p className="text-[12px] text-[var(--text-secondary)]">{v.description}</p>
-                    )}
-                    {v.note && <p className="text-[11px] text-[var(--text-muted)]">{v.note}</p>}
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleEditPick(v)}
-                      aria-label={`Edit voucher ${v.code}`}
-                      className="tactile-btn-secondary w-8 h-8 !rounded-lg"
-                    >
-                      <Pencil size={14} strokeWidth={1.6} />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => handleDeleteVoucher(v)}
-                      aria-label={`Hapus voucher ${v.code}`}
-                      className="tactile-btn-danger w-8 h-8 !rounded-lg"
-                    >
-                      <Trash2 size={14} strokeWidth={1.6} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
     </DesktopModalShell>
   );
 }
@@ -1199,12 +614,34 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
     teacherName: 'Kak Fatih',
     tierCode: 'GROW',
     durationCode: 'FOUNDATION',
-    paidAmount: '200000',
+    durationMonths: '3',
+    discountType: 'none',
+    discountValue: '0',
+    taxPercent: '0',
+    dueDateKey: '',
+    paidAmount: '0',
     method: 'Transfer Bank BCA',
   });
   const [saving, setSaving] = useState(false);
 
   const handleChange = (key, val) => setForm((prev) => ({ ...prev, [key]: val }));
+
+  const previewCalc = useMemo(
+    () =>
+      computePackageFinancials(
+        {
+          tierCode: form.tierCode,
+          durationCode: form.durationCode,
+          durationMonths: Number(form.durationMonths) || 1,
+          discountType: form.discountType,
+          discountValue: Number(form.discountValue) || 0,
+          taxPercent: Number(form.taxPercent) || 0,
+        },
+        Number(form.paidAmount) > 0 ? [{ amount: Number(form.paidAmount) }] : [],
+        []
+      ),
+    [form]
+  );
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
@@ -1237,7 +674,7 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
       isOpen={isOpen}
       onClose={onClose}
       title="Tambah Akun Siswa Baru"
-      subtitle="Buat kredensial login portal & paket awal langsung ke Firebase kavioapp"
+      subtitle="Buat akun login, paket awal & E-Invoice terpusat langsung ke Firebase"
       footer={
         <>
           <button
@@ -1353,9 +790,49 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
             </label>
             <CustomSelect
               value={form.durationCode}
-              onChange={(val) => handleChange('durationCode', val)}
+              onChange={(val) => {
+                const d = DURATION_PACKAGES[val];
+                setForm((p) => ({
+                  ...p,
+                  durationCode: val,
+                  durationMonths: String(d?.months || 1),
+                }));
+              }}
               options={durationOptions}
               ariaLabel="Durasi Kurikulum"
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
+              Diskon (%)
+            </label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={form.discountType === 'percent' ? form.discountValue : '0'}
+              onChange={(e) => {
+                const val = Number(e.target.value) || 0;
+                setForm((p) => ({
+                  ...p,
+                  discountType: val > 0 ? 'percent' : 'none',
+                  discountValue: String(val),
+                }));
+              }}
+              className="tactile-input h-10 px-3 text-[13px] font-mono tabular-nums"
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
+              Pajak (%)
+            </label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={form.taxPercent}
+              onChange={(e) => handleChange('taxPercent', e.target.value)}
+              className="tactile-input h-10 px-3 text-[13px] font-mono tabular-nums"
             />
           </div>
           <div>
@@ -1372,14 +849,33 @@ export function CreateStudentModal({ isOpen, onClose, onCreated, showToast }) {
           </div>
           <div>
             <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1.5">
-              Lokasi / Tutor
+              Jatuh Tempo Tagihan
             </label>
             <input
-              type="text"
-              value={form.location}
-              onChange={(e) => handleChange('location', e.target.value)}
-              className="tactile-input h-10 px-3 text-[13px]"
+              type="date"
+              value={form.dueDateKey}
+              onChange={(e) => handleChange('dueDateKey', e.target.value)}
+              className="tactile-input h-10 px-3 text-[13px] font-mono"
             />
+          </div>
+        </div>
+
+        <div className="tactile-well p-3.5 text-[12px] space-y-1">
+          <div className="flex justify-between text-[var(--text-secondary)]">
+            <span>Subtotal Investasi</span>
+            <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+              {formatIDR(previewCalc.subtotalAmount)}
+            </span>
+          </div>
+          <div className="flex justify-between font-semibold text-[var(--text-primary)]">
+            <span>Grand Total Kewajiban</span>
+            <span className="font-mono text-[var(--accent)] tabular-nums">
+              {formatIDR(previewCalc.grandTotalAmount)}
+            </span>
+          </div>
+          <div className="flex justify-between text-[var(--status-warning)] font-semibold">
+            <span>Sisa Tagihan Awal</span>
+            <span className="font-mono tabular-nums">{formatIDR(previewCalc.remainingBalance)}</span>
           </div>
         </div>
       </form>

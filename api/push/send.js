@@ -55,6 +55,33 @@ function buildPayload(eventType, data = {}) {
         url: '/jadwal/notifikasi',
         tag: `student-reschedule-${data.scheduleId || Date.now()}`,
       };
+    case 'payment_recorded':
+      return {
+        title: data.isLunas
+          ? 'Pembayaran Diterima • Status LUNAS'
+          : 'Pembayaran Diterima • E-Kuitansi Terbit',
+        body: data.isLunas
+          ? `${data.amountLabel || ''} telah dicatat (${data.receiptNo || ''}). Kewajiban Paket ${data.tierName || ''} kini LUNAS.`
+          : `${data.amountLabel || ''} telah dicatat (${data.receiptNo || ''}). Sisa kewajiban: ${data.remainingLabel || ''}.`,
+        url: '/paket',
+        tag: `student-receipt-${data.paymentId || Date.now()}`,
+      };
+    case 'voucher_assigned':
+      return {
+        title: `Voucher Baru: ${data.title || data.code || 'Promo KAVIO'}`,
+        body: `Kode ${data.code || ''} disematkan ke akun Anda.${data.description ? ` ${data.description}` : ''}`,
+        url: '/paket',
+        tag: `student-voucher-${data.code || Date.now()}`,
+      };
+    case 'billing_due_reminder':
+      return {
+        title: data.title || 'Pengingat Jatuh Tempo Tagihan',
+        body:
+          data.message ||
+          'Segera cek rincian E-Invoice & tanggal jatuh tempo paket Anda di menu Paket.',
+        url: '/paket',
+        tag: `student-due-${data.invoiceNo || Date.now()}`,
+      };
     case 'test_push':
       return {
         title: 'Notifikasi Push KAVIO Aktif',
@@ -92,7 +119,14 @@ export default async function handler(req, res) {
     }
 
     const adminEvents = ['task_submitted', 'reschedule_requested', 'payment_submitted'];
-    const studentEvents = ['task_graded', 'task_created', 'reschedule_resolved'];
+    const studentEvents = [
+      'task_graded',
+      'task_created',
+      'reschedule_resolved',
+      'payment_recorded',
+      'voucher_assigned',
+      'billing_due_reminder',
+    ];
 
     let recipients = [];
     if (eventType === 'test_push') {

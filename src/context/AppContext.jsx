@@ -14,13 +14,11 @@ import {
   syncRescheduleSession,
   syncCancelReschedule,
   syncCompleteModule,
-  syncPackageAndPayment,
   syncMarkNotificationsRead,
   isAleshaAccount,
   backfillMissingAleshaRoadmap,
 } from '../lib/portalService';
 import { isAdminEmail } from '../lib/adminService';
-import { computePackageQuote, formatIDR } from '../data/packageCatalog';
 import { formatSessionSequenceTitle } from '../lib/scheduleUtils';
 import { isPhoneInput, toFirebaseAuthEmail } from '../lib/phoneAuth';
 import {
@@ -573,110 +571,6 @@ export function AppProvider({ children }) {
     [firebaseUser, showToast]
   );
 
-  const submitPackageAction = useCallback(
-    ({ actionType, tierCode, durationCode, paymentScheme, method, note }) => {
-      if (role !== 'wali') {
-        showToast('Perubahan paket & pembayaran hanya dapat dilakukan oleh Wali Murid.', 'info');
-        return null;
-      }
-
-      const quote = computePackageQuote(tierCode, durationCode, paymentScheme);
-      const now = new Date();
-      const dd = String(now.getDate()).padStart(2, '0');
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const yy = String(now.getFullYear()).slice(-2);
-      const rand = String(Math.floor(Math.random() * 900) + 100);
-      const invoiceNo = `INV/KEEN/${dd}${mm}${yy}/${rand}`;
-
-      const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-      const paidAtLabel = `${now.getDate()} ${monthsShort[now.getMonth()]} ${now.getFullYear()}`;
-      const dueDate = new Date(now);
-      dueDate.setDate(dueDate.getDate() + 7);
-      const dueDateLabel = `${dueDate.getDate()} ${monthsShort[dueDate.getMonth()]} ${dueDate.getFullYear()}`;
-
-      const currentPkg = user.activePackage || aleshaUser.activePackage;
-      const isPelunasan = actionType === 'pelunasan';
-      const activeDpPayment = isPelunasan
-        ? payments.find((p) => p.status === 'dp_terbayar' && p.remainingBalance > 0)
-        : null;
-
-      const amount = isPelunasan && activeDpPayment ? activeDpPayment.remainingBalance : quote.amountDue;
-      const totalPackageAmount =
-        isPelunasan && activeDpPayment ? activeDpPayment.totalPackageAmount : quote.totalPackageAmount;
-      const remainingBalance = isPelunasan ? 0 : quote.remainingBalance;
-
-      const actionLabel =
-        actionType === 'perpanjang'
-          ? 'Perpanjangan Paket'
-          : actionType === 'ganti_paket'
-          ? 'Ganti Paket'
-          : 'Pelunasan Paket';
-
-      const newPayment = {
-        id: `pay-${Date.now()}`,
-        invoiceNo,
-        actionType,
-        packageTier: quote.tier.code,
-        durationCode: quote.duration.code,
-        durationMonths: quote.duration.months,
-        paymentScheme: isPelunasan ? 'pelunasan' : paymentScheme,
-        totalPackageAmount,
-        amount,
-        remainingBalance,
-        method,
-        status: 'menunggu_verifikasi',
-        paidAtLabel,
-        dueDateLabel: remainingBalance > 0 ? dueDateLabel : paidAtLabel,
-        note:
-          note ||
-          `${actionLabel} ${quote.tier.name} • ${quote.duration.name} (${formatIDR(amount)})`,
-        createdAtMs: Date.now(),
-      };
-
-      const nextActivePackage = {
-        ...currentPkg,
-        billingStatus: 'menunggu_verifikasi',
-        pendingRequest: {
-          actionType,
-          tierCode: quote.tier.code,
-          durationCode: quote.duration.code,
-          amountDue: amount,
-          totalPackageAmount,
-          scheme: isPelunasan ? 'pelunasan' : paymentScheme,
-          method,
-          invoiceNo,
-          requestedAtLabel: paidAtLabel,
-        },
-      };
-
-      setPayments((prev) => [newPayment, ...prev]);
-      setUser((prev) => ({
-        ...prev,
-        activePackage: nextActivePackage,
-      }));
-
-      if (firebaseUser) {
-        syncPackageAndPayment(firebaseUser.uid, {
-          nextActivePackage,
-          newPayment,
-        }).catch((err) => console.warn('Firestore submitPackageAction error:', err));
-
-        sendPushNotificationEvent({
-          eventType: 'payment_submitted',
-          data: {
-            studentName: user.name,
-            invoiceNo,
-            amountLabel: formatIDR(amount),
-          },
-        });
-      }
-
-      showToast(`${actionLabel} tercatat (${invoiceNo}). Konfirmasi ke Admin untuk verifikasi.`, 'success');
-      return newPayment;
-    },
-    [role, user.activePackage, payments, firebaseUser, showToast]
-  );
-
   return (
     <AppContext.Provider
       value={{
@@ -718,7 +612,6 @@ export function AppProvider({ children }) {
         cancelReschedule,
         markNotificationsRead,
         completeModuleProgress,
-        submitPackageAction,
       }}
     >
       {children}

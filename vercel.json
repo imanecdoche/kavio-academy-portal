@@ -5,6 +5,12 @@
       "destination": "/index.html"
     }
   ],
+  "functions": {
+    "api/pdf/render.js": {
+      "memory": 1024,
+      "maxDuration": 30
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/session-reminders",

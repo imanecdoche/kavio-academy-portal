@@ -74,13 +74,6 @@ export async function seedUserPortalIfEmpty(uid, selectedRole, identifier = '') 
       });
     }
 
-    for (const pay of basePayments) {
-      batch.set(doc(db, 'users', uid, 'payments', pay.id), {
-        ...pay,
-        updatedAt: serverTimestamp(),
-      });
-    }
-
     for (const notif of baseNotifications) {
       batch.set(doc(db, 'users', uid, 'notifications', notif.id), {
         ...notif,
@@ -101,13 +94,13 @@ export async function seedUserPortalIfEmpty(uid, selectedRole, identifier = '') 
 }
 
 export async function backfillMissingAleshaRoadmap(uid) {
-  const [userSnap, modSnap, taskSnap, schSnap, paySnap] = await Promise.all([
+  const [userSnap, modSnap, taskSnap, schSnap] = await Promise.all([
     getDoc(doc(db, 'users', uid)),
     getDocs(collection(db, 'users', uid, 'modules')),
     getDocs(collection(db, 'users', uid, 'tasks')),
     getDocs(collection(db, 'users', uid, 'schedules')),
-    getDocs(collection(db, 'users', uid, 'payments')),
   ]);
+  const userData = userSnap.data();
 
   const batch = writeBatch(db);
   let hasWrites = false;
@@ -135,69 +128,17 @@ export async function backfillMissingAleshaRoadmap(uid) {
     }
   }
 
-  const payMap = new Map(paySnap.docs.map((d) => [d.id, d.data()]));
-  const existingPayA1 = payMap.get('pay-a1');
-  const needsPayA1Migration =
-    existingPayA1 &&
-    (existingPayA1.durationCode === 'FOUNDATION' || existingPayA1.durationMonths === 3);
-
-  const userData = userSnap.data();
-  const hasLegacy3MonthSeed =
-    userData?.activePackage &&
-    userData.activePackage.durationCode === 'FOUNDATION' &&
-    userData.activePackage.durationMonths === 3 &&
-    userData.activePackage.startDate === '14 Nov 2026' &&
-    userData.activePackage.endDate === '06 Feb 2027' &&
-    !userData.activePackage.pendingRequest &&
-    paySnap.docs.length <= 1;
-
-  const needsActivePackageFix = userData && (!userData.activePackage || hasLegacy3MonthSeed);
-  const needsLevelTitleFix =
-    userData && userData.levelTitle === 'A1 Dasar • Program 3 Bulan (Fase 1)';
-  const needsVoucherBackfill =
-    userData &&
-    (!Array.isArray(userData.vouchers) ||
-      userData.vouchers.some((v) => v.id === 'voucher-alesha-plus2' || v.code === 'KAVIO-PLUS2'));
-
-  if (
-    userData &&
-    (removedMockTasks ||
-      needsActivePackageFix ||
-      needsLevelTitleFix ||
-      needsVoucherBackfill)
-  ) {
-    const userUpdates = {
-      updatedAt: serverTimestamp(),
-    };
-    if (removedMockTasks) {
-      userUpdates.stats = {
+  if (userData && removedMockTasks) {
+    batch.update(doc(db, 'users', uid), {
+      stats: {
         ...userData.stats,
         tasksCompleted: 0,
         tasksTotal: 0,
         averageScore: 0,
-      };
-    }
-    if (!userData.activePackage || hasLegacy3MonthSeed) {
-      userUpdates.activePackage = aleshaUser.activePackage;
-    }
-    if (needsLevelTitleFix) {
-      userUpdates.levelTitle = aleshaUser.levelTitle;
-    }
-    if (needsVoucherBackfill) {
-      userUpdates.vouchers = aleshaUser.vouchers;
-    }
-    batch.update(doc(db, 'users', uid), userUpdates);
+      },
+      updatedAt: serverTimestamp(),
+    });
     hasWrites = true;
-  }
-
-  if (paySnap.empty || needsPayA1Migration) {
-    for (const pay of aleshaPayments) {
-      batch.set(doc(db, 'users', uid, 'payments', pay.id), {
-        ...pay,
-        updatedAt: serverTimestamp(),
-      });
-      hasWrites = true;
-    }
   }
 
   const schMap = new Map(schSnap.docs.map((d) => [d.id, d.data()]));
@@ -274,12 +215,10 @@ export function subscribePortalData(
     ? onSnapshot(
         collection(db, 'users', uid, 'payments'),
         (snap) => {
-          if (!snap.empty) {
-            const list = snap.docs
-              .map((d) => d.data())
-              .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-            onPayments(list);
-          }
+          const list = snap.docs
+            .map((d) => d.data())
+            .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          onPayments(list);
         },
         onError
       )
@@ -327,9 +266,9 @@ export async function fetchPortalSnapshot(uid) {
     schedules: !schSnap.empty
       ? schSnap.docs.map((d) => d.data()).sort((a, b) => a.dateKey.localeCompare(b.dateKey))
       : null,
-    payments: !paySnap.empty
-      ? paySnap.docs.map((d) => d.data()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))
-      : null,
+    payments: paySnap.docs
+      .map((d) => d.data())
+      .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)),
     notifications: notifSnap.docs
       .map((d) => d.data())
       .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)),
@@ -419,18 +358,5 @@ export async function syncCompleteModule(uid, moduleId, shouldUnlockMod4) {
       updatedAt: serverTimestamp(),
     });
   }
-  await batch.commit();
-}
-
-export async function syncPackageAndPayment(uid, { nextActivePackage, newPayment }) {
-  const batch = writeBatch(db);
-  batch.update(doc(db, 'users', uid), {
-    activePackage: nextActivePackage,
-    updatedAt: serverTimestamp(),
-  });
-  batch.set(doc(db, 'users', uid, 'payments', newPayment.id), {
-    ...newPayment,
-    updatedAt: serverTimestamp(),
-  });
   await batch.commit();
 }
