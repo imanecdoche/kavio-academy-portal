@@ -243,6 +243,7 @@ export default function AdminDashboard() {
   const [taskModalStudent, setTaskModalStudent] = useState(null);
   const [lightboxMedia, setLightboxMedia] = useState(null);
   const [studentMenu, setStudentMenu] = useState(null);
+  const [paymentMenu, setPaymentMenu] = useState(null);
   const [docPreview, setDocPreview] = useState(null);
   const [busyReceiptId, setBusyReceiptId] = useState(null);
 
@@ -250,10 +251,19 @@ export default function AdminDashboard() {
   const [moduleDrafts, setModuleDrafts] = useState({});
 
   useEffect(() => {
-    if (!studentMenu) return;
-    const closeMenu = () => setStudentMenu(null);
+    if (!studentMenu && !paymentMenu) return;
+    const closeMenu = () => {
+      setStudentMenu(null);
+      setPaymentMenu(null);
+    };
     const onPointerDown = (e) => {
-      if (e.target instanceof Element && e.target.closest('[data-student-action-menu]')) return;
+      if (
+        e.target instanceof Element &&
+        (e.target.closest('[data-student-action-menu]') ||
+          e.target.closest('[data-payment-action-menu]'))
+      ) {
+        return;
+      }
       closeMenu();
     };
     const onKeyDown = (e) => {
@@ -269,13 +279,14 @@ export default function AdminDashboard() {
       window.removeEventListener('scroll', closeMenu, true);
       window.removeEventListener('resize', closeMenu);
     };
-  }, [studentMenu]);
+  }, [studentMenu, paymentMenu]);
 
   const openStudentMenuAt = (student, rawX, rawY) => {
     const MENU_W = 240;
     const MENU_H = 264;
     const x = Math.max(12, Math.min(rawX, window.innerWidth - MENU_W - 12));
     const y = Math.max(12, Math.min(rawY, window.innerHeight - MENU_H - 12));
+    setPaymentMenu(null);
     setStudentMenu({ student, x, y });
   };
 
@@ -292,6 +303,30 @@ export default function AdminDashboard() {
   const handleStudentContextMenu = (e, student) => {
     e.preventDefault();
     openStudentMenuAt(student, e.clientX, e.clientY);
+  };
+
+  const openPaymentMenuAt = (student, payment, rawX, rawY) => {
+    const MENU_W = 224;
+    const MENU_H = 228;
+    const x = Math.max(12, Math.min(rawX, window.innerWidth - MENU_W - 12));
+    const y = Math.max(12, Math.min(rawY, window.innerHeight - MENU_H - 12));
+    setStudentMenu(null);
+    setPaymentMenu({ student, payment, x, y });
+  };
+
+  const handlePaymentMenuButton = (e, student, payment) => {
+    e.stopPropagation();
+    if (paymentMenu?.payment?.id === payment.id) {
+      setPaymentMenu(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    openPaymentMenuAt(student, payment, rect.right - 224, rect.bottom + 6);
+  };
+
+  const handlePaymentContextMenu = (e, student, payment) => {
+    e.preventDefault();
+    openPaymentMenuAt(student, payment, e.clientX, e.clientY);
   };
 
   useEffect(() => {
@@ -1097,7 +1132,7 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Desktop Table */}
-                <div className="hidden md:block tactile-card w-full overflow-x-auto">
+                <div className="hidden md:block tactile-card w-full overflow-x-auto no-scrollbar">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-[var(--bg-track)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] border-b border-[var(--border-hairline)]">
@@ -1245,7 +1280,11 @@ export default function AdminDashboard() {
                       ? Number(payment.remainingBalanceAfter)
                       : Number(payment.remainingBalance || 0);
                   return (
-                    <div key={`m-${student.studentId}-${payment.id}`} className="tactile-card p-4 space-y-3">
+                    <div
+                      key={`m-${student.studentId}-${payment.id}`}
+                      onContextMenu={(e) => handlePaymentContextMenu(e, student, payment)}
+                      className="tactile-card p-4 space-y-3"
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="font-mono text-[11px] font-semibold text-[var(--accent)]">
@@ -1255,9 +1294,20 @@ export default function AdminDashboard() {
                             {student.user.name}
                           </p>
                         </div>
-                        <span className="font-mono text-[14px] font-semibold text-[var(--status-success)] tabular-nums shrink-0">
-                          {formatIDR(payment.amount)}
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-mono text-[14px] font-semibold text-[var(--status-success)] tabular-nums">
+                            {formatIDR(payment.amount)}
+                          </span>
+                          <button
+                            type="button"
+                            data-payment-action-menu
+                            onClick={(e) => handlePaymentMenuButton(e, student, payment)}
+                            aria-label={`Menu aksi ${kwtNo}`}
+                            className="tactile-btn-secondary w-9 h-9 !rounded-xl"
+                          >
+                            <Menu size={16} strokeWidth={1.7} />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="tactile-well p-3 text-[12px] space-y-0.5">
@@ -1268,53 +1318,13 @@ export default function AdminDashboard() {
                           {payment.paidAtLabel} • Sisa: {formatIDR(remAfter)}
                         </p>
                       </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDocPreview({ mode: 'receipt', student, payment })
-                          }
-                          className="tactile-btn-secondary h-8 px-3 text-[12px]"
-                        >
-                          <FileText size={13} />
-                          <span>E-Kuitansi</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyReceiptId === payment.id}
-                          onClick={() => handleDownloadReceiptRow(student, payment)}
-                          className="tactile-btn-primary h-8 px-3 text-[12px]"
-                        >
-                          {busyReceiptId === payment.id ? (
-                            <Loader2 size={13} className="animate-spin" />
-                          ) : (
-                            <Download size={13} />
-                          )}
-                          <span>PDF</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditPaymentTarget({ student, payment })}
-                          className="tactile-btn-secondary h-8 px-2.5 text-[12px] ml-auto"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget({ type: 'payment', student, payment })}
-                          className="tactile-btn-danger h-8 px-2.5 text-[12px]"
-                        >
-                          Hapus
-                        </button>
-                      </div>
                     </div>
                   );
                 })}
               </div>
 
               {/* Desktop Table */}
-              <div className="hidden md:block tactile-card w-full overflow-x-auto">
+              <div className="hidden md:block tactile-card w-full overflow-x-auto no-scrollbar">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-[var(--bg-track)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] border-b border-[var(--border-hairline)]">
@@ -1334,7 +1344,11 @@ export default function AdminDashboard() {
                           ? Number(payment.remainingBalanceAfter)
                           : Number(payment.remainingBalance || 0);
                       return (
-                        <tr key={`${student.studentId}-${payment.id}`} className="hover:bg-[var(--ghost-hover)] transition">
+                        <tr
+                          key={`${student.studentId}-${payment.id}`}
+                          onContextMenu={(e) => handlePaymentContextMenu(e, student, payment)}
+                          className="hover:bg-[var(--ghost-hover)] transition"
+                        >
                           <td className="py-4 px-6">
                             <p className="font-mono font-semibold text-[var(--accent)] text-[12.5px] whitespace-nowrap">
                               {kwtNo}
@@ -1366,35 +1380,15 @@ export default function AdminDashboard() {
                           <td className="py-4 px-4 font-semibold font-mono text-[var(--status-warning)] tabular-nums whitespace-nowrap">
                             {remAfter === 0 ? 'LUNAS' : formatIDR(remAfter)}
                           </td>
-                          <td className="py-4 px-6 text-right space-x-1.5 whitespace-nowrap">
+                          <td className="py-4 px-6 text-right whitespace-nowrap">
                             <button
                               type="button"
-                              onClick={() => setDocPreview({ mode: 'receipt', student, payment })}
-                              className="tactile-btn-secondary h-8 px-2.5 text-[12px]"
+                              data-payment-action-menu
+                              onClick={(e) => handlePaymentMenuButton(e, student, payment)}
+                              aria-label={`Menu aksi ${kwtNo}`}
+                              className="tactile-btn-secondary inline-flex w-9 h-9 !rounded-xl"
                             >
-                              Lihat
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyReceiptId === payment.id}
-                              onClick={() => handleDownloadReceiptRow(student, payment)}
-                              className="tactile-btn-primary h-8 px-2.5 text-[12px]"
-                            >
-                              {busyReceiptId === payment.id ? '...' : 'PDF'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditPaymentTarget({ student, payment })}
-                              className="tactile-btn-secondary h-8 px-2.5 text-[12px]"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget({ type: 'payment', student, payment })}
-                              className="tactile-btn-danger h-8 px-2.5 text-[12px]"
-                            >
-                              Hapus
+                              <Menu size={16} strokeWidth={1.7} />
                             </button>
                           </td>
                         </tr>
@@ -1480,7 +1474,7 @@ export default function AdminDashboard() {
               </div>
 
               {activeStudent && (
-                <div className="tactile-card w-full overflow-x-auto">
+                <div className="tactile-card w-full overflow-x-auto no-scrollbar">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-[var(--bg-track)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] border-b border-[var(--border-hairline)]">
@@ -2068,6 +2062,96 @@ export default function AdminDashboard() {
           >
             <Trash2 size={14} strokeWidth={1.7} className="shrink-0" />
             <span>Hapus Akun Siswa</span>
+          </button>
+        </div>
+      )}
+
+      {/* Context / Hamburger Menu for Payment Rows */}
+      {paymentMenu && (
+        <div
+          data-payment-action-menu
+          role="menu"
+          style={{ left: `${paymentMenu.x}px`, top: `${paymentMenu.y}px` }}
+          className="tactile-panel fixed z-50 w-[224px] py-1.5"
+        >
+          <div className="px-3 py-1.5 border-b border-[var(--border-hairline)]">
+            <p className="font-mono text-[11px] font-semibold text-[var(--accent)] truncate">
+              {paymentMenu.payment.receiptNo || paymentMenu.payment.invoiceNo}
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)] truncate">
+              {paymentMenu.student.user.name}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setDocPreview({
+                mode: 'receipt',
+                student: paymentMenu.student,
+                payment: paymentMenu.payment,
+              });
+              setPaymentMenu(null);
+            }}
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--ghost-hover)] flex items-center gap-2.5 cursor-pointer"
+          >
+            <FileText size={14} strokeWidth={1.7} className="text-[var(--accent)] shrink-0" />
+            <span>Lihat E-Kuitansi</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            disabled={busyReceiptId === paymentMenu.payment.id}
+            onClick={() => {
+              const { student: s, payment: p } = paymentMenu;
+              setPaymentMenu(null);
+              handleDownloadReceiptRow(s, p);
+            }}
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--ghost-hover)] flex items-center gap-2.5 cursor-pointer disabled:opacity-50"
+          >
+            {busyReceiptId === paymentMenu.payment.id ? (
+              <Loader2 size={14} className="animate-spin text-[var(--accent)] shrink-0" />
+            ) : (
+              <Download size={14} strokeWidth={1.7} className="text-[var(--status-success)] shrink-0" />
+            )}
+            <span>Unduh PDF E-Kuitansi</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setEditPaymentTarget({
+                student: paymentMenu.student,
+                payment: paymentMenu.payment,
+              });
+              setPaymentMenu(null);
+            }}
+            className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--ghost-hover)] flex items-center gap-2.5 cursor-pointer"
+          >
+            <Pencil size={14} strokeWidth={1.7} className="text-[var(--text-secondary)] shrink-0" />
+            <span>Edit Pembayaran</span>
+          </button>
+
+          <div className="my-1 border-t border-[var(--border-hairline)]" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setDeleteTarget({
+                type: 'payment',
+                student: paymentMenu.student,
+                payment: paymentMenu.payment,
+              });
+              setPaymentMenu(null);
+            }}
+            className="w-full px-3 py-2 text-left text-[12.5px] font-semibold text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] flex items-center gap-2.5 cursor-pointer"
+          >
+            <Trash2 size={14} strokeWidth={1.7} className="shrink-0" />
+            <span>Hapus Pembayaran</span>
           </button>
         </div>
       )}
